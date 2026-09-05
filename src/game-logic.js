@@ -26,13 +26,57 @@ const ROLES = {
 const GOOD_ROLES = [ROLES.SAMUEL, ROLES.DAVID, ROLES.MIGHTY_MAN];
 const EVIL_ROLES = [ROLES.SAUL, ROLES.PHINEHAS, ROLES.DOEG, ROLES.SHEEP];
 
-// Quest sizes: always 3, 4, 5, 6, 6
-const QUEST_SIZES = [3, 4, 5, 6, 6];
-// Quest 4 (index 3) requires 2 fails
-const QUEST_FAIL_REQUIREMENTS = [1, 1, 1, 2, 1];
+// Quest team sizes, per player count (standard Avalon's published table for
+// 5-10; 11-12 extend the pattern, since this project supports party sizes
+// Avalon does not).
+//
+// These MUST NOT be flattened back into one ladder. The good/evil split scales
+// with headcount, so a fixed ladder makes the required team larger than the
+// entire good population at small tables — evil then lands on the quest by
+// arithmetic, no matter how well the leader plays, and a single Fail sinks it.
+// That is exactly the bug reported from a real session (harness/ISSUES.md D15:
+// at 7 players Good literally could not win). The invariant every row here
+// satisfies, and that `tests/quest-winnability-test.mjs` enforces, is:
+//
+//     questSize <= good count, for every quest
+//
+// so a leader with perfect information can always field an all-good team.
+const QUEST_SIZES_BY_PLAYERS = {
+  5:  [2, 3, 2, 3, 3],
+  6:  [2, 3, 4, 3, 4],
+  7:  [2, 3, 3, 4, 4],
+  8:  [3, 4, 4, 5, 5],
+  9:  [3, 4, 4, 5, 5],
+  10: [3, 4, 4, 5, 5],
+  11: [4, 5, 5, 6, 6],
+  12: [4, 5, 5, 6, 6]
+};
+
+// Quest 4 (index 3) takes TWO Fail votes to fail — but only in games of 7 or
+// more, which is Avalon's actual rule. At 5-6 players every quest fails on a
+// single Fail. (This was previously applied at every size, making the 4th quest
+// wrongly forgiving in small games.)
+const QUEST_FAIL_REQUIREMENTS_SMALL = [1, 1, 1, 1, 1];
+const QUEST_FAIL_REQUIREMENTS_LARGE = [1, 1, 1, 2, 1];
+
+// Fallback ladder for a lobby that hasn't reached the minimum party size yet —
+// the smallest real row, so the lobby preview shows something sane. No started
+// game ever uses this (start() resolves the real row for its player count).
+const QUEST_SIZES = QUEST_SIZES_BY_PLAYERS[5];
+const QUEST_FAIL_REQUIREMENTS = QUEST_FAIL_REQUIREMENTS_SMALL;
+
+// Games started BEFORE per-player-count Fail thresholds existed were persisted
+// in Durable Object storage without a `questFailRequirements` field, and were
+// played under this flat rule (2 Fails on quest 4 at every party size). Games
+// survive a deploy — DO storage persists and games live for GAME_EXPIRY_SECONDS
+// — so a table mid-game when this shipped must keep the thresholds it started
+// under. Changing the rule under a running game is exactly the "why did that
+// quest fail?!" confusion this whole change set exists to remove.
+const LEGACY_QUEST_FAIL_REQUIREMENTS = [1, 1, 1, 2, 1];
 
 // Player counts: good/evil ratio (standard Avalon)
 const TEAM_COMPOSITION = {
+  5: { good: 3, evil: 2 },
   6: { good: 4, evil: 2 },
   7: { good: 4, evil: 3 },
   8: { good: 5, evil: 3 },
@@ -41,6 +85,19 @@ const TEAM_COMPOSITION = {
   11: { good: 7, evil: 4 },
   12: { good: 8, evil: 4 }
 };
+
+const MIN_PLAYERS = 5;
+const MAX_PLAYERS = 12;
+
+// The quest ladder for a given party size. Clamped, so an out-of-range count
+// (a lobby still filling up) still yields a usable table rather than undefined.
+function questConfigFor(playerCount) {
+  const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, playerCount || MIN_PLAYERS));
+  return {
+    sizes: [...QUEST_SIZES_BY_PLAYERS[n]],
+    failRequirements: [...(n >= 7 ? QUEST_FAIL_REQUIREMENTS_LARGE : QUEST_FAIL_REQUIREMENTS_SMALL)]
+  };
+}
 
 // ============ Utility Functions ============
 
@@ -92,7 +149,8 @@ function isEvil(role) {
 // ============ Role Assignment ============
 
 function assignRoles(playerCount) {
-  const composition = TEAM_COMPOSITION[playerCount] || TEAM_COMPOSITION[Math.min(playerCount, 12)];
+  const composition = TEAM_COMPOSITION[playerCount]
+    || TEAM_COMPOSITION[Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, playerCount))];
   const roles = [];
   
   // Always include special roles
@@ -230,11 +288,17 @@ function getPublicGameState(game, playerId) {
     })),
     currentQuest: game.currentQuest,
     questResults: game.questResults,
-    // Effective sizes for this game (game.questSizes, set at start() and
-    // capped below the full player count) once known; the flat default
-    // beforehand is unused by the UI (it only appears after the game starts).
-    questSizes: game.questSizes || QUEST_SIZES,
-    questFailRequirements: QUEST_FAIL_REQUIREMENTS,
+    // Effective ladder for this game (set at start() from the party size).
+    // Before the game starts there is no locked-in ladder, so preview the one
+    // the CURRENT lobby size would get — it tracks players joining and leaving.
+    questSizes: game.questSizes || questConfigFor(game.players.length).sizes,
+    // A started game always has its own thresholds EXCEPT a legacy one persisted
+    // before they existed — those keep the flat rule they began under, so the
+    // on-screen explanation matches what the engine will actually enforce.
+    questFailRequirements: game.questFailRequirements
+      || (game.phase === GAME_PHASES.LOBBY
+        ? questConfigFor(game.players.length).failRequirements
+        : LEGACY_QUEST_FAIL_REQUIREMENTS),
     leaderIndex: game.leaderIndex,
     leaderName: game.players[game.leaderIndex]?.name,
     proposedTeam: game.proposedTeam,
@@ -314,7 +378,7 @@ const GameActions = {
       throw new Error('Game has already started');
     }
 
-    if (game.players.length >= 12) {
+    if (game.players.length >= MAX_PLAYERS) {
       throw new Error('Game is full');
     }
 
@@ -389,8 +453,8 @@ const GameActions = {
       throw new Error('Game has already started');
     }
     
-    if (game.players.length < 6) {
-      throw new Error('Need at least 6 players to start');
+    if (game.players.length < MIN_PLAYERS) {
+      throw new Error(`Need at least ${MIN_PLAYERS} players to start`);
     }
     
     // Assign roles
@@ -399,14 +463,19 @@ const GameActions = {
       p.role = roles[i];
     });
 
-    // Lock in this game's quest sizes now that the player count is fixed. A
-    // proposed team can never be required to be the WHOLE table — cap each
-    // quest at players.length - 1 so there's always at least one player left
-    // off, preserving genuine choice in who to pick. (Only matters at the
-    // 6-player minimum, where the standard sizes [3,4,5,6,6] would otherwise
-    // force selecting everyone on quests 4 and 5.)
+    // Lock in this game's quest ladder now that the player count is fixed.
+    // Both the sizes and the Fail thresholds depend on the party size (Avalon's
+    // table), so they are resolved once here and used for the rest of the game.
+    const { sizes, failRequirements } = questConfigFor(game.players.length);
+
+    // Defensive backstop only: a quest may never require the WHOLE table, so
+    // there's always someone left off and the leader has a genuine choice.
+    // Every row of the real table already clears this by a wide margin (it is
+    // implied by questSize <= goodCount), so this cap is inert — it exists to
+    // stop a future bad edit to the table from producing an unplayable game.
     const maxTeamSize = game.players.length - 1;
-    game.questSizes = QUEST_SIZES.map(size => Math.min(size, maxTeamSize));
+    game.questSizes = sizes.map(size => Math.min(size, maxTeamSize));
+    game.questFailRequirements = failRequirements;
 
     // Randomize leader
     game.leaderIndex = Math.floor(Math.random() * game.players.length);
@@ -551,7 +620,7 @@ const GameActions = {
     if (Object.keys(game.questVotes).length === game.proposedTeam.length) {
       const failCount = Object.values(game.questVotes).filter(v => !v).length;
       const successCount = Object.values(game.questVotes).filter(v => v).length;
-      const failsRequired = QUEST_FAIL_REQUIREMENTS[game.currentQuest];
+      const failsRequired = (game.questFailRequirements || LEGACY_QUEST_FAIL_REQUIREMENTS)[game.currentQuest];
       const questSuccess = failCount < failsRequired;
       
       questResult = {
@@ -645,7 +714,12 @@ export {
   EVIL_ROLES,
   QUEST_SIZES,
   QUEST_FAIL_REQUIREMENTS,
+  LEGACY_QUEST_FAIL_REQUIREMENTS,
+  QUEST_SIZES_BY_PLAYERS,
+  questConfigFor,
   TEAM_COMPOSITION,
+  MIN_PLAYERS,
+  MAX_PLAYERS,
   generateCode,
   generatePlayerId,
   normalizeName,

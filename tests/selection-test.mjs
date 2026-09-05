@@ -32,10 +32,14 @@ await wait(30);
 function rawJoin(code, name) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://localhost:8799/api/ws?code=${code}`);
+    // Keep the latest server state on the socket. The suite mostly drives the
+    // jsdom tab, but it needs the server's view for things the DOM doesn't
+    // spell out — e.g. this quest's team size, which varies by party size.
+    ws.state = null;
     ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', name })));
     ws.on('message', (raw) => {
       const m = JSON.parse(raw.toString());
-      if (m.type === 'state') resolve(ws);
+      if (m.type === 'state') { ws.state = m.state; resolve(ws); }
       if (m.type === 'error') reject(new Error(m.message));
     });
     ws.on('error', reject);
@@ -84,24 +88,30 @@ async function gameWithHostAsLeader(label) {
 
 const proposeText = () => w.document.getElementById('btn-propose').textContent.trim();
 const selectedCount = () => w.document.querySelectorAll('#team-selector .team-player.selected').length;
+// Quest 1's team size depends on the party size (Avalon's table — 2 at six
+// players), so derive it from the server rather than hardcoding. See D15.
+const questSize = (g) => g.raws[0].state.questSizes[g.raws[0].state.currentQuest];
 
-// --- Game A: host picks 2 players, then leaves mid-selection ---
+// --- Game A: host makes a PARTIAL pick, then leaves mid-selection ---
 const gameA = await gameWithHostAsLeader('game A');
-const picks = [...w.document.querySelectorAll('#team-selector .team-player')].slice(0, 2);
+const sizeA = questSize(gameA);
+const partial = Math.max(1, sizeA - 1);
+const picks = [...w.document.querySelectorAll('#team-selector .team-player')].slice(0, partial);
 picks.forEach(el => el.click());
-check('game A: two players selected', selectedCount() === 2);
-check('game A: propose button shows 2/3', /2\/3/.test(proposeText()));
+check(`game A: ${partial} player(s) selected`, selectedCount() === partial);
+check(`game A: propose button shows ${partial}/${sizeA}`, new RegExp(`${partial}\\/${sizeA}`).test(proposeText()));
 await leaveGame(gameA.raws);
 
 // --- Game B: same tab, same quest size — selection must start EMPTY ---
 const gameB = await gameWithHostAsLeader('game B');
+const sizeB = questSize(gameB);
 check('game B: no ghost selections from game A', selectedCount() === 0);
-check('game B: propose button shows 0/3', /0\/3/.test(proposeText()));
+check(`game B: propose button shows 0/${sizeB}`, new RegExp(`0\\/${sizeB}`).test(proposeText()));
 check('game B: propose disabled', w.document.getElementById('btn-propose').disabled);
 
 // --- Same game: selection survives a re-render (the property we must keep) ---
-[...w.document.querySelectorAll('#team-selector .team-player')].slice(0, 3).forEach(el => el.click());
-check('game B: three picked', selectedCount() === 3);
+[...w.document.querySelectorAll('#team-selector .team-player')].slice(0, sizeB).forEach(el => el.click());
+check(`game B: ${sizeB} picked`, selectedCount() === sizeB);
 // A state broadcast re-render happens when someone reconnects; simulate by
 // killing + rejooining a raw player, which broadcasts twice.
 gameB.raws[0].terminate();
@@ -110,8 +120,8 @@ await rawJoin(JSON.parse(w.sessionStorage.getItem('mightymen_game')).code, 'Bob'
 await wait(600);
 check('game B: selection survived broadcasts within same quest',
   w.document.getElementById('team-selector') === null /* leader UI early-returns; if selector was rebuilt it would still show selections */
-  || selectedCount() === 3);
-check('game B: propose still shows 3/3', /3\/3/.test(proposeText()));
+  || selectedCount() === sizeB);
+check(`game B: propose still shows ${sizeB}/${sizeB}`, new RegExp(`${sizeB}\\/${sizeB}`).test(proposeText()));
 
 console.log(`\nRESULT: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

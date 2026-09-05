@@ -47,32 +47,36 @@ const code = created.gameCode;
 const host = await connect(code, { playerId: created.playerId, token: created.token });
 const players = [host];
 for (const n of ['Bob', 'Carl', 'Dave', 'Erin', 'Fran']) { players.push(await connect(code, { name: n })); await wait(40); }
-check('exactly 6 players (the minimum)', await waitFor(() => host.state.playerCount === 6));
+check('exactly 6 players', await waitFor(() => host.state.playerCount === 6));
 
 act(host, 'start');
 check('game started', await waitFor(() => host.state.phase === 'team_selection'));
 
+// Avalon's row for 6 players is [2,3,4,3,4] — the sizes come from the
+// per-player-count table now, not a flat ladder (see harness/ISSUES.md D15).
 console.log('    questSizes for 6 players:', host.state.questSizes);
 check('no quest requires all 6 players', host.state.questSizes.every(size => size < 6));
-check('sizes still capped at population-1 (5) where the standard size was 6',
-  host.state.questSizes[3] === 5 && host.state.questSizes[4] === 5);
-check('smaller quests unaffected (population-1 exceeds their standard size)',
-  host.state.questSizes[0] === 3 && host.state.questSizes[1] === 4 && host.state.questSizes[2] === 5);
+check("6-player sizes are Avalon's row [2,3,4,3,4]",
+  JSON.stringify(host.state.questSizes) === JSON.stringify([2, 3, 4, 3, 4]));
+check('every quest leaves room for an all-good team (4 good at 6 players)',
+  host.state.questSizes.every(size => size <= 4));
 
 // A leader trying to propose all 6 players on quest 4 must be rejected, and a
 // team of 5 (the new effective size) must be accepted.
 const leaderId = host.state.players[host.state.leaderIndex].id;
 const leader = players.find(p => p.identity.playerId === leaderId);
 const allSix = host.state.players.map(p => p.id);
+const quest1Size = host.state.questSizes[0];
 leader.errors = [];
 act(leader, 'propose', { team: allSix });
-check('proposing the whole table is rejected', await waitFor(() => leader.errors.some(e => /exactly 3 players/i.test(e))));
+check('proposing the whole table is rejected',
+  await waitFor(() => leader.errors.some(e => new RegExp(`exactly ${quest1Size} players`, 'i').test(e))));
 check('did not advance to team_vote', host.state.phase === 'team_selection');
 
-const teamOfThree = allSix.slice(0, 3);
-act(leader, 'propose', { team: teamOfThree });
-check('correctly-sized team (3) is accepted', await waitFor(() => host.state.phase === 'team_vote'));
-check('proposed team really is only 3', host.state.proposedTeam.length === 3);
+const questTeam = allSix.slice(0, quest1Size);
+act(leader, 'propose', { team: questTeam });
+check(`correctly-sized team (${quest1Size}) is accepted`, await waitFor(() => host.state.phase === 'team_vote'));
+check(`proposed team really is only ${quest1Size}`, host.state.proposedTeam.length === quest1Size);
 
 // ============ Part 2: rule explanations render on every relevant screen ============
 
@@ -110,13 +114,13 @@ const phaseIs = (p) => waitFor(() => raw.P2.state?.phase === p);
 // Quest 1 (index 0): fail requirement is 1 -> the "even 1 Fail vote" wording.
 await phaseIs('team_selection');
 check('team selection explains the rule (quest 1)',
-  await waitFor(() => /needs.*3.*player/i.test(phaseHtml()) && /even 1 Fail vote/i.test(phaseHtml())));
+  await waitFor(() => new RegExp(`needs.*${quest1Size}.*player`, 'i').test(phaseHtml()) && /even 1 Fail vote/i.test(phaseHtml())));
 
 // Whoever is leader proposes; advance to team_vote and check the rule shows there too.
 const anyState = raw.P2.state;
 const leaderId2 = anyState.players[anyState.leaderIndex].id;
 const leaderRaw = Object.values(raw).find(p => p.identity?.playerId === leaderId2);
-const team2 = anyState.players.slice(0, 3).map(p => p.id);
+const team2 = anyState.players.slice(0, anyState.questSizes[0]).map(p => p.id);
 if (leaderRaw) act(leaderRaw, 'propose', { team: team2 });
 else w.doAction('propose', { team: team2 });
 await phaseIs('team_vote');
@@ -155,9 +159,11 @@ check('quest result explains why it passed',
 // helpers directly with a synthetic quest-4 state to check the wording without
 // having to play four quests through raw sockets.
 
+// Avalon's 7-player row, where the two-Fail rule on quest 4 actually applies.
+// (At 5-6 players every quest fails on a single Fail — see D15.)
 const quest4State = {
   currentQuest: 3,
-  questSizes: [3, 4, 5, 5, 5],
+  questSizes: [2, 3, 3, 4, 4],
   questFailRequirements: [1, 1, 1, 2, 1]
 };
 const ruleHtml = w.questRuleMessage(quest4State);

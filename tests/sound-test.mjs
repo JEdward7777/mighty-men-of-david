@@ -84,7 +84,9 @@ const leaderRaw = Object.values(players).find(p => p.identity?.playerId === lead
 check('team_selection: beep count sane (0 or 1)', afterStart === 0 || afterStart === 1);
 
 // Propose → team_vote: host hasn't voted → exactly +1.
-const team = anyRaw.state.players.slice(0, 3).map(p => p.id);
+// Team size comes from the server's ladder for this party size — it varies
+// by player count, so never hardcode it (see harness/ISSUES.md D15).
+const team = anyRaw.state.players.slice(0, anyRaw.state.questSizes[anyRaw.state.currentQuest]).map(p => p.id);
 if (leaderRaw) act(leaderRaw, 'propose', { team });
 else w.doAction('propose', { team });
 await wait(500);

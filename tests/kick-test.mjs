@@ -59,8 +59,13 @@ check('Bob gone from roster', !host.state.players.some(p => p.name === 'Bob'));
 // Host kicks Carl → removed, notified, socket closed.
 act(host, 'kick', { targetId: carlId });
 check('after kick: 1 player', await waitFor(() => host.state.players.length === 1));
-check('Carl received "removed" message', !!carl.removed && /removed/i.test(carl.removed));
-check('Carl socket closed by server', carl.closed);
+check('Carl received "removed" message',
+  await waitFor(() => !!carl.removed && /removed/i.test(carl.removed)));
+// The server sends `removed`, closes the socket, and THEN broadcasts the new
+// roster — so gating on the host's roster (above) does not imply Carl's close
+// event has been delivered to this process yet. It's a separate network event,
+// and under full-suite load it lands after the broadcast. Poll for it.
+check('Carl socket closed by server', await waitFor(() => carl.closed));
 
 // --- Mid-game: leave is rejected once started ---
 const g2 = await mk('H');

@@ -490,3 +490,176 @@ renders correctly for both the 1-fail and 2-fail-required cases, and the result
 explanation matches the actual vote counts. Full regression suite otherwise green
 (one known-flaky, unrelated timing assertion in `smoke` reproduced 1-in-5 in
 isolation and is documented in `tests/README.md`; not caused by this change).
+
+---
+
+## D15 🔴 Quest team sizes don't scale with player count — small games are unwinnable for Good — RESOLVED (2026-09-04)
+**File:** `src/game-logic.js:30` (`QUEST_SIZES`), `:32` (`QUEST_FAIL_REQUIREMENTS`), `:408-409` (`start()`)
+
+Reported from an in-person session: on a late quest "it was impossible to win —
+the team was big enough that with two bad guys we were forced to have at least
+one in the mix, and it only took one strike to fail the mission."
+
+The reporter is right, and the problem is broader than the one quest they hit.
+Quest sizes are a **single hardcoded ladder** `[3,4,5,6,6]` applied to every
+game regardless of headcount, while the good/evil split *does* scale with
+headcount (`TEAM_COMPOSITION`). At small tables the required team is therefore
+larger than the entire good population, so evil is **forced** onto the team by
+arithmetic — no play, no deduction, no leader skill can avoid it. If the quest
+also fails on a single Fail vote, Good cannot win it even with perfect
+information.
+
+The D14-era cap (`Math.min(size, players.length - 1)`, added 2026-07-25) only
+guarantees the team isn't the *whole table*. It does not guarantee the team can
+be *all good*, which is the property that actually matters.
+
+**The invariant that should hold:** for every quest,
+`teamSize <= goodCount`, so a leader who knows everything can always field a
+clean team. Real Avalon's per-player-count table satisfies this exactly, with
+no slack anywhere — it is the constraint the published table was built around.
+This project discarded that table for one flat ladder and broke the invariant.
+
+**Current state (`forced evil` = `teamSize - goodCount`, clamped at 0):**
+
+| Players | Good/Evil | Effective sizes | Broken quests |
+|---------|-----------|-----------------|---------------|
+| 6 | 4/2 | 3,4,5,5,5 | Q3 and Q5 (1 evil forced, 1 Fail sinks it) |
+| 7 | 4/3 | 3,4,5,6,6 | **Q3, Q4 and Q5 — all three** |
+| 8 | 5/3 | 3,4,5,6,6 | Q5 |
+| 9–12 | — | 3,4,5,6,6 | none |
+
+**7 players is the severe case:** Good can win at most quests 1 and 2, and needs
+3 to win the game. Evil wins *every* 7-player game by arithmetic alone. Nobody
+noticed because the table can't tell a rigged game from a well-played one.
+
+**Fix (owner's direction, 2026-09-04): adopt Avalon's real rules.**
+
+1. Quest sizes become a per-player-count table, not a flat ladder. Avalon's
+   published table for 5–10; 11 and 12 (which this project supports and Avalon
+   does not) extend the pattern:
+
+   | Players | Good/Evil | Q1 | Q2 | Q3 | Q4 | Q5 |
+   |---------|-----------|----|----|----|----|----|
+   | 5  | 3/2 | 2 | 3 | 2 | 3 | 3 |
+   | 6  | 4/2 | 2 | 3 | 4 | 3 | 4 |
+   | 7  | 4/3 | 2 | 3 | 3 | 4 | 4 |
+   | 8  | 5/3 | 3 | 4 | 4 | 5 | 5 |
+   | 9  | 6/3 | 3 | 4 | 4 | 5 | 5 |
+   | 10 | 6/4 | 3 | 4 | 4 | 5 | 5 |
+   | 11 | 7/4 | 4 | 5 | 5 | 6 | 6 |
+   | 12 | 8/4 | 4 | 5 | 5 | 6 | 6 |
+
+2. **The two-Fail rule on quest 4 applies only at 7+ players** — that is the
+   real Avalon rule, and it is currently applied unconditionally. At 5 and 6
+   players quest 4 fails on a single Fail like every other quest. So
+   `QUEST_FAIL_REQUIREMENTS` also becomes per-player-count, resolved at
+   `start()` alongside the sizes.
+
+3. **Minimum party size drops from 6 to 5** (Avalon's own minimum), so
+   `TEAM_COMPOSITION` gains `5: {good: 3, evil: 2}`, `start()`'s floor check
+   moves to 5, and the lobby's Start button / README text follow. A 5-player
+   game is Samuel, David, one Mighty Man, Saul and Phinehas — all four special
+   roles still present, no Doeg (evil < 3).
+
+**Decision recorded (11 and 12 players):** kept, not dropped. They are already
+in `TEAM_COMPOSITION` and already advertised on the lobby breakdown screen, so
+removing them would take away working functionality; their rows are an
+extension of the pattern, not published Avalon.
+
+**Note:** the D14 `players.length - 1` cap becomes inert under the new table
+(the largest entry, 6 at 11–12 players, is well under the headcount). It stays
+as a defensive backstop, but the new invariant test is the real guard and is
+strictly stronger: `teamSize <= goodCount` implies `teamSize < playerCount`.
+
+**Regression test:** `tests/quest-winnability-test.mjs` — starts a real game at
+every supported size 5–12 and asserts, per quest, that the good population is
+large enough to field the whole team. It takes the sizes from the server's own
+`questSizes` (never a hardcoded copy) and derives the good count from what the
+players were *actually dealt* — each socket reads its own private
+`knowledge.isEvil`, the only place role truth reaches a client — so a bug in
+`assignRoles` is caught here too, not just a bug in the table.
+
+Written and confirmed failing first: **94 passed, 12 failed** against the old
+code, with exactly the predicted breakages (6p Q3/Q5, 7p Q3/Q4/Q5, 8p Q5, and
+5-player games refusing to start). **120 passed, 0 failed** after the fix.
+
+The suite separates two properties on purpose:
+- *can be crewed by Good* (`size <= good`) — the real target, what the Avalon
+  table guarantees, and what keeps a quest a test of deduction;
+- *doomed* (`forced evil >= Fail threshold`) — strictly worse: Good loses no
+  matter what. The "at least 3 of 5 winnable" corollary is judged on this
+  honest bar, so a 6-player quest 4 isn't miscounted as lost when one forced
+  evil can't meet a 2-Fail threshold.
+
+**Verified end to end:** a real 5-player game deals Samuel / David / Mighty Man
+/ Saul / Phinehas, gets sizes `[2,3,2,3,3]` with all-1 Fail thresholds, and
+plays a full propose → vote → quest → result → next-quest cycle with no errors.
+
+**Collateral (all updated; full suite 17/17 green):**
+- `quest-rules-test.mjs` hardcoded the 6-player sizes `[3,4,5,5,5]` and quest
+  1's size of 3 → now asserts Avalon's `[2,3,4,3,4]` and derives the team size;
+  its synthetic 2-Fail state moved to the 7-player row, where that rule applies.
+- `selection-test.mjs`, `away-test.mjs`, `sound-test.mjs` all hardcoded a
+  3-player quest-1 team (correct under the flat ladder, wrong at 2). They now
+  read the size from the server; `selection-test`'s `rawJoin` keeps the latest
+  state on the socket so it can.
+- `team-composition-test.mjs` gains the 5-player row.
+
+**Lesson for future suites:** never hardcode a quest team size — it depends on
+the party size now. Read `state.questSizes[state.currentQuest]`.
+
+---
+
+## D16 🟡 Deploying over a live game would have changed its Fail rule mid-game — RESOLVED (2026-09-04)
+**File:** `src/game-logic.js` (`LEGACY_QUEST_FAIL_REQUIREMENTS`)
+
+Caught while reviewing D15 for deployability, not by a test. Durable Object
+storage **persists across deploys** and games live for `GAME_EXPIRY_SECONDS`
+(24h), so a game already in progress when a deploy lands keeps playing from its
+saved state.
+
+D15 made Fail thresholds per-player-count and resolved them at `start()`. A game
+started *before* that shipped has `questSizes` saved (its sizes survive) but no
+`questFailRequirements` field. The fallback pointed at the new flat default,
+which is the **5-6 player** table `[1,1,1,1,1]` — so an in-flight 6+ player game
+that reached quest 4 after the deploy would suddenly fail on **1** Fail instead
+of the **2** it began under, with the on-screen rule text changing to match.
+
+That is precisely the "a quest resolved and nobody understood why" confusion the
+2026-07-25 gameplay-feedback work existed to eliminate — reintroduced, briefly,
+by the fix for it.
+
+**Fix:** absence of `questFailRequirements` now means "started under the pre-D15
+code," which used a flat `[1,1,1,2,1]` at every size. That constant is preserved
+as `LEGACY_QUEST_FAIL_REQUIREMENTS` and used both by `questVote` (what the engine
+enforces) and by `getPublicGameState` for any non-lobby game (what the players
+are told), so the two can't disagree. Lobbies still preview the real ladder for
+their current size.
+
+**Lesson:** game state outlives a deploy. Any change to a rule that is *resolved
+at `start()` and stored* needs an explicit answer for games already in flight —
+the safe default is to keep serving them the rule they began under.
+
+---
+
+## D17 ⚪ `kick-test` sampled a socket close with no wait — RESOLVED (2026-09-04)
+**File:** `tests/kick-test.mjs`
+
+`kick-test` failed once under full-suite load (`Carl socket closed by server`)
+while passing 5/5 in isolation. Investigated rather than re-run, per the D13
+lesson — and this one really was just the test.
+
+The server sends `removed`, closes the removed player's socket, and *then*
+broadcasts the new roster (`worker.js`, the `removedId` block). The test gated on
+the **host's roster** reaching 1 player and then read `carl.closed`
+**synchronously**. Socket close is a separate network event with no ordering
+guarantee relative to the host's state message, so under load the assertion ran
+before the close was delivered.
+
+**Fix:** `await waitFor(() => carl.closed)`, same for the `removed` message
+above it. Product behaviour was correct throughout — no `src/` change.
+
+This is the failure mode `tests/README.md` already warns about, in its
+sneakiest form: not a fixed `wait(200)` guess, but *no* wait at all, hidden
+behind a `waitFor` on a **different** condition that looks like it implies this
+one.

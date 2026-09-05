@@ -51,7 +51,7 @@ const rowFor = (n) => {
 };
 
 // Host creates the game (1 player) — the reference table should already be
-// present even below the 6-player minimum, since it's a static reference.
+// present even below the 5-player minimum, since it's a static reference.
 w.document.getElementById('host-name').value = 'Alice';
 w.createGame();
 let session = null;
@@ -59,8 +59,9 @@ for (let i = 0; i < 50 && !session; i++) { await wait(150); session = w.sessionS
 if (!session) throw new Error('createGame never settled');
 const code = JSON.parse(session).code;
 
-check('table lists all 7 supported sizes (6-12)',
-  [6, 7, 8, 9, 10, 11, 12].every(n => rowFor(n)));
+check('table lists all 8 supported sizes (5-12)',
+  [5, 6, 7, 8, 9, 10, 11, 12].every(n => rowFor(n)));
+check('5 players: 3 good / 2 evil, no Doeg note', /5 players.*?3 Good.*?2 Evil(?!.*incl\. Doeg)/s.test(rowFor(5)[0]));
 check('6 players: 4 good / 2 evil, no Doeg note', /6 players.*?4 Good.*?2 Evil(?!.*incl\. Doeg)/s.test(rowFor(6)[0]));
 check('7 players: 4 good / 3 evil, WITH Doeg note', /7 players.*?4 Good.*?3 Evil.*?incl\. Doeg/s.test(rowFor(7)[0]));
 check('12 players: 8 good / 4 evil, WITH Doeg note', /12 players.*?8 Good.*?4 Evil.*?incl\. Doeg/s.test(rowFor(12)[0]));

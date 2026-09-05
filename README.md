@@ -12,7 +12,7 @@ Create a game, share the code with friends, and play together!
 ## 🎮 How to Play
 
 ### Overview
-- **6-12 players** gather in person, each using their phone as their game interface
+- **5-12 players** gather in person, each using their phone as their game interface
 - Players are secretly assigned roles - either **Good** (David's side) or **Evil** (Saul's side)
 - The game consists of **5 quests** that teams must complete
 - **Good wins** by completing 3 quests successfully
@@ -36,13 +36,28 @@ Create a game, share the code with friends, and play together!
 | **Sheep of Saul** | Know their evil allies (except Doeg) |
 
 ### Quest Sizes
-| Quest | Team Size | Fails Required |
-|-------|-----------|----------------|
-| 1 | 3 | 1 |
-| 2 | 4 | 1 |
-| 3 | 5 | 1 |
-| 4 | 6 | **2** |
-| 5 | 6 | 1 |
+
+Team sizes follow Avalon's per-player-count table (5-10 are Avalon's published
+rows; 11-12 extend the pattern). They deliberately scale with the party: every
+row keeps the team no larger than the number of Good players, so a leader can
+always *in principle* field an all-good team and a quest is never lost to
+arithmetic before it's played.
+
+| Players | Q1 | Q2 | Q3 | Q4 | Q5 |
+|---------|----|----|----|----|----|
+| 5  | 2 | 3 | 2 | 3 | 3 |
+| 6  | 2 | 3 | 4 | 3 | 4 |
+| 7  | 2 | 3 | 3 | 4 | 4 |
+| 8  | 3 | 4 | 4 | 5 | 5 |
+| 9  | 3 | 4 | 4 | 5 | 5 |
+| 10 | 3 | 4 | 4 | 5 | 5 |
+| 11 | 4 | 5 | 5 | 6 | 6 |
+| 12 | 4 | 5 | 5 | 6 | 6 |
+
+**Fails required:** one Fail vote sinks any quest — *except* quest 4 in games of
+**7 or more**, which takes two. (In 5- and 6-player games quest 4 is like all
+the others.) The game explains this on screen at every phase, so nobody has to
+remember it.
 
 ### Game Flow
 1. **Lobby**: One player creates a game and shares the code/QR. Others join with the code.
@@ -138,6 +153,7 @@ and `{type:'error'}`. The client also pings (`'ping'`/`'pong'`) as a keepalive.
 
 | Players | Good | Evil |
 |---------|------|------|
+| 5 | 3 | 2 |
 | 6 | 4 | 2 |
 | 7 | 4 | 3 |
 | 8 | 5 | 3 |

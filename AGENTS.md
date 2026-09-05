@@ -37,7 +37,9 @@ harness/             # Issue tracking + migration notes
 ### Game Flow
 1. Host creates game → gets game code
 2. Players join with code
-3. Host starts game → roles assigned
+3. Host starts game → roles assigned (5-12 players; sizes and Fail thresholds
+   are resolved from Avalon's per-player-count table at `start()` and locked in
+   for that game — see `questConfigFor()` and harness/ISSUES.md D15)
 4. 5 quests, each with:
    - Leader proposes team
    - Everyone votes approve/reject
@@ -60,7 +62,7 @@ npx wrangler dev
 
 ### Testing
 ```bash
-npm test                # all 16 end-to-end suites (boots wrangler dev itself)
+npm test                # all 17 end-to-end suites (boots wrangler dev itself)
 npm test -- heartbeat   # filter by suite name
 ```
 The suites in `tests/` use raw WebSockets and jsdom tabs against the real

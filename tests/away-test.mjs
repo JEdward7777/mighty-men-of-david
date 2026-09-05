@@ -79,7 +79,9 @@ w.doAction('start');
 await wait(500);
 const stateNow = () => players.Carl.state; // any raw player's view
 const leaderId = stateNow().players[stateNow().leaderIndex].id;
-const team = stateNow().players.slice(0, 3).map(p => p.id);
+// Team size comes from the server's ladder for this party size — it varies
+// by player count, so never hardcode it (see harness/ISSUES.md D15).
+const team = stateNow().players.slice(0, stateNow().questSizes[stateNow().currentQuest]).map(p => p.id);
 const leaderRaw = Object.values(players).find(p => p.identity?.playerId === leaderId);
 if (leaderRaw) act(leaderRaw, 'propose', { team });
 else w.doAction('propose', { team }); // Alice (host tab) is leader

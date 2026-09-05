@@ -1135,7 +1135,7 @@
 
       <div id="host-controls" class="hidden">
         <button class="btn btn-primary" id="btn-start" disabled>
-          Start Game (Need 6+ players)
+          Start Game (Need 5+ players)
         </button>
       </div>
       
@@ -1737,10 +1737,13 @@
         hostControls.classList.remove('hidden');
         waitingMessage.classList.add('hidden');
         
+        // Minimum party size is 5 (Avalon's own minimum) — mirrors
+        // MIN_PLAYERS in game-logic.js, which is what actually enforces it.
+        const MIN_PLAYERS = 5;
         const startBtn = document.getElementById('btn-start');
-        startBtn.disabled = state.playerCount < 6;
-        startBtn.textContent = state.playerCount < 6 
-          ? `Start Game (Need ${6 - state.playerCount} more)`
+        startBtn.disabled = state.playerCount < MIN_PLAYERS;
+        startBtn.textContent = state.playerCount < MIN_PLAYERS
+          ? `Start Game (Need ${MIN_PLAYERS - state.playerCount} more)`
           : 'Start Game';
       } else {
         hostControls.classList.add('hidden');
@@ -1875,8 +1878,9 @@
     
     // Track team selection state globally so it persists across renders.
     // The key ties the selection to one specific game + quest: any other
-    // game/quest gets a fresh set, so picks can't leak across quests (4 and 5
-    // are both size 6) or carry ghost player ids into the next game.
+    // game/quest gets a fresh set, so picks can't leak across quests (several
+    // rows of the size table repeat a size back-to-back) or carry ghost player
+    // ids into the next game.
     let teamSelectionState = {
       key: null,
       selected: new Set()
