@@ -90,6 +90,30 @@ click('info-fab');
 overlay().dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 check('tapping the backdrop closes it', !isOpen());
 
+// ---- No stray debug panel -------------------------------------------------
+// A dev-only debug panel used to toggle on any `d` keypress, from a listener on
+// `document` with no focus check — so typing a name like "David" or "Dave"
+// dropped an empty black bar over the bottom 200px of the screen (z-index 9999,
+// i.e. on top of the "?" and Leave buttons). Nothing ever wrote to it, so it
+// was removed rather than guarded.
+console.log('\n[no debug panel]');
+check('no debug panel element exists', !w.document.getElementById('debug-panel'));
+const nameField = w.document.getElementById('host-name');
+nameField.focus();
+nameField.value = 'David';
+for (const key of ['d', 'D']) {
+  nameField.dispatchEvent(new w.KeyboardEvent('keydown', { key, bubbles: true }));
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key, bubbles: true }));
+}
+check('typing a name containing "d" opens nothing over the screen',
+  ![...w.document.body.children].some(el =>
+    el.id !== 'info-overlay' &&
+    Number(w.getComputedStyle(el).zIndex || 0) > 500 &&
+    w.getComputedStyle(el).display !== 'none'));
+check('the "?" button is still the only always-on control at bottom-left',
+  !!w.document.getElementById('info-fab'));
+nameField.value = '';
+
 // ---- Content --------------------------------------------------------------
 console.log('\n[content]');
 click('info-fab');

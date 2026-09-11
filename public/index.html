@@ -958,26 +958,6 @@
       50% { opacity: 0.7; }
     }
     
-    /* Debug panel copy button */
-    #debug-copy-btn {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      background: #333;
-      color: #0f0;
-      border: 1px solid #0f0;
-      border-radius: 3px;
-      padding: 4px 8px;
-      font-size: 10px;
-      font-family: monospace;
-      cursor: pointer;
-      z-index: 10000;
-    }
-    
-    #debug-copy-btn:hover {
-      background: #0f0;
-      color: #000;
-    }
     /* ============================================================
        Character info overlay — reachable from every screen.
        Static reference only: it renders nothing player-specific, so
@@ -1210,54 +1190,6 @@
   </style>
 </head>
 <body>
-  <!-- Debug Panel (toggle with D key) -->
-  <div id="debug-panel" style="
-    display: none;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 200px;
-    background: rgba(0, 0, 0, 0.9);
-    color: #0f0;
-    font-family: monospace;
-    font-size: 11px;
-    padding: 8px;
-    padding-top: 28px;
-    overflow-y: auto;
-    z-index: 9999;
-  ">
-    <div style="
-      position: absolute;
-      top: 4px;
-      left: 8px;
-      font-size: 10px;
-      color: #0f0;
-    ">DEBUG</div>
-    <button id="debug-copy-btn">Copy</button>
-  </div>
-  <script>
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'd' || e.key === 'D') {
-        const panel = document.getElementById('debug-panel');
-        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
-      }
-    });
-    
-    // Copy debug log to clipboard
-    document.getElementById('debug-copy-btn').addEventListener('click', () => {
-      const panel = document.getElementById('debug-panel');
-      const text = panel.innerText;
-      navigator.clipboard.writeText(text).then(() => {
-        const btn = document.getElementById('debug-copy-btn');
-        btn.textContent = 'Copied!';
-        setTimeout(() => {
-          btn.textContent = 'Copy';
-        }, 1000);
-      });
-    });
-  </script>
-  
   <!-- Always-visible Game Code Display -->
   <div id="game-code-display" style="
     display: none;

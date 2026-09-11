@@ -642,6 +642,25 @@ the safe default is to keep serving them the rule they began under.
 
 ---
 
+## D18 ⚪ Debug panel toggled on any `d` keypress — RESOLVED (2026-09-11)
+**File:** `public/index.html` (removed)
+
+A dev-only debug panel was toggled by a `keydown` listener on `document` with
+**no focus check**, so typing a player name containing `d` — David, Dave, Deborah
+— toggled it. It was `position: fixed; height: 200px; z-index: 9999` across the
+bottom of the screen, i.e. directly over the Leave button and (as of the info
+overlay) the "?" button. On a phone, where the name field is the very first thing
+anyone touches, this is a black bar swallowing the controls for no reason.
+
+The panel was also **dead**: nothing in the codebase ever wrote to it. The `[UI]`
+and `[WS]` traces go to `console.log`. It was a leftover from the WebRTC era (cf.
+D11) — an empty box with a Copy button that copied the word "DEBUG".
+
+**Fix:** removed entirely — markup, CSS, the keydown toggle, and the copy-button
+handler — rather than guarding the hotkey, since there was nothing left to show.
+`tests/info-page-test.mjs` asserts the element is gone and that typing a name
+containing `d` puts nothing on top of the screen.
+
 ## D17 ⚪ `kick-test` sampled a socket close with no wait — RESOLVED (2026-09-04)
 **File:** `tests/kick-test.mjs`
 
