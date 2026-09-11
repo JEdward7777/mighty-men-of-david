@@ -2,11 +2,24 @@
 
 A biblical-themed social deduction game inspired by Avalon. Players take on the roles of David's loyal followers or Saul's treacherous servants in a battle of wits and deception.
 
-## ������ Play Online
+## 📱 Play Online
 
 **Live game:** https://mighty-men-game.hootowl7777-cloud.workers.dev
 
 Create a game, share the code with friends, and play together!
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/home.png" alt="Home screen: create or join a game" width="100%"></td>
+    <td align="center" width="33%"><img src="docs/screenshots/lobby.png" alt="Lobby: game code, QR code, and the player list" width="100%"></td>
+    <td align="center" width="33%"><img src="docs/screenshots/quest.png" alt="In game: quest track, hold-to-reveal identity, and the current quest's rule" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Join</b><br>Create a game or scan a friend's code</sub></td>
+    <td align="center"><sub><b>Gather</b><br>5-12 players, each on their own phone</sub></td>
+    <td align="center"><sub><b>Play</b><br>Your identity stays hidden until you hold to reveal</sub></td>
+  </tr>
+</table>
 
 
 ## 🎮 How to Play
@@ -37,12 +50,25 @@ Create a game, share the code with friends, and play together!
 
 ### The "?" button
 
-Every screen has a **?** button in the bottom-left corner. It opens a full
-**Characters & Rules** reference: how to win, a who-knows-what matrix, a card
-per character (what they know, who can see them, at what party size they enter
-the game), how a quest works, and — once you're in a game — your table's actual
-quest ladder and good/evil split. It is the same page for everyone and shows
-nothing about any individual player, so it is safe to read at the table.
+Nobody has to remember any of the above. Every screen has a **?** button in the
+bottom-left corner, and it opens the whole reference — mid-quest, without
+leaving what you were doing.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/info-overview.png" alt="How to win, and a matrix of which role knows what" width="100%"></td>
+    <td align="center" width="33%"><img src="docs/screenshots/info-characters.png" alt="A card per character: what they know, who can see them, when they are in play" width="100%"></td>
+    <td align="center" width="33%"><img src="docs/screenshots/info-tables.png" alt="This game's quest ladder and the good/evil split by player count" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Who knows what</b><br>Every role, side by side</sub></td>
+    <td align="center"><sub><b>Every character</b><br>Knows · seen by · in play when</sub></td>
+    <td align="center"><sub><b>Your table's numbers</b><br>Live quest ladder and evil count</sub></td>
+  </tr>
+</table>
+
+It is the **same page for every player** and shows nothing about anyone in your
+game, so it is safe to read with people looking over your shoulder.
 
 ### Quest Sizes
 
@@ -119,7 +145,9 @@ mighty-men-game/
 ├── src/
 │   ├── worker.js       # Worker entry + GameRoom Durable Object
 │   └── game-logic.js   # Shared game rules
+├── tests/              # End-to-end suites (real Worker + DO, jsdom tabs)
 ├── harness/            # Issue tracking + migration notes
+├── docs/screenshots/   # Images used by this README
 ├── wrangler.toml       # CloudFlare configuration (DO binding + migration)
 └── package.json
 ```
@@ -133,6 +161,7 @@ mighty-men-game/
 - **Sound alerts** when it's your turn to act
 - **Session persistence** - rejoin if you close your browser
 - **Mobile-optimized** touch-friendly interface
+- **Always-available character reference** — the "?" button on every screen
 
 ## 🔧 Configuration
 
