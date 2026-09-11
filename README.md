@@ -35,6 +35,15 @@ Create a game, share the code with friends, and play together!
 | **Doeg** | Works alone - doesn't know other evil players |
 | **Sheep of Saul** | Know their evil allies (except Doeg) |
 
+### The "?" button
+
+Every screen has a **?** button in the bottom-left corner. It opens a full
+**Characters & Rules** reference: how to win, a who-knows-what matrix, a card
+per character (what they know, who can see them, at what party size they enter
+the game), how a quest works, and — once you're in a game — your table's actual
+quest ladder and good/evil split. It is the same page for everyone and shows
+nothing about any individual player, so it is safe to read at the table.
+
 ### Quest Sizes
 
 Team sizes follow Avalon's per-player-count table (5-10 are Avalon's published

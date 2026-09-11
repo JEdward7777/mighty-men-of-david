@@ -62,7 +62,7 @@ npx wrangler dev
 
 ### Testing
 ```bash
-npm test                # all 17 end-to-end suites (boots wrangler dev itself)
+npm test                # all 18 end-to-end suites (boots wrangler dev itself)
 npm test -- heartbeat   # filter by suite name
 ```
 The suites in `tests/` use raw WebSockets and jsdom tabs against the real
@@ -100,6 +100,15 @@ tabs don't clobber each other. `hello` carries `{name, playerId?, token?}`:
   intentionally enough to get back in — see the trade-off note in the migration doc;
 - otherwise a new `name` joins (lobby only).
 State lives in the DO, so nothing is lost on refresh or device switch.
+
+### Character info overlay
+`#info-fab` (the "?" button) + `#info-overlay` in `public/index.html` are siblings
+of `.container`, so they sit outside every screen and are reachable from all of
+them. Two rules if you touch it: the overlay id must **not** start with `screen-`
+(`showScreen()` hides everything matching `[id^="screen-"]`), and it must render
+**nothing player-specific** — it is a static reference, identical for every
+player, which is what makes it safe to read at a table.
+`tests/info-page-test.mjs` asserts both.
 
 ### Per-player views
 Clients never receive raw game state. The DO computes `getPublicGameState` and

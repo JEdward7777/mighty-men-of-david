@@ -30,6 +30,7 @@ leaves it running afterwards).
 | `quest-rules-test` | Quest team size is always < player count (never forces selecting everyone); pass/fail rules are explained in text at every phase, including the "2 fails needed" quest that caused real-table confusion |
 | `quest-winnability-test` | Every quest at every party size (5-12) can be crewed entirely by Good — the size table must scale with the good/evil split, or small games are lost to arithmetic before they're played |
 | `team-composition-test` | Lobby's "how many bad guys?" role-breakdown table lists every supported player count with the correct good/evil split and Doeg note, and highlights the row matching the current lobby size as players join |
+| `info-page-test` | The always-available "?" character info overlay: reachable from every screen including home, opens/closes (✕, Escape, backdrop), answers the who-knows-what questions (Samuel↛Saul, Doeg alone and invisible to his own team, David's ambiguous pair), reflects live game state, and is byte-identical for two different players so it can't leak a role |
 | `selection-test` | Team selection can't leak across games/quests; survives re-renders (replays games until the host draws leader, so it's the slowest) |
 
 Conventions: each suite prints `✓`/`✗` per assertion and a final

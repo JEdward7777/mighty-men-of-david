@@ -978,6 +978,235 @@
       background: #0f0;
       color: #000;
     }
+    /* ============================================================
+       Character info overlay — reachable from every screen.
+       Static reference only: it renders nothing player-specific, so
+       a neighbour glancing at your phone learns nothing.
+       ============================================================ */
+
+    /* Floating "?" button. Bottom-LEFT because bottom-right belongs to
+       #game-code-display / Leave. Below the reconnect banner (1000) so a
+       disconnect notice is never covered. */
+    #info-fab {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(44, 24, 16, 0.9);
+      color: var(--gold);
+      border: 2px solid var(--gold-dark);
+      font-family: 'Cinzel', serif;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    #info-fab:active {
+      transform: scale(0.94);
+    }
+
+    #info-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 12, 8, 0.55);
+      z-index: 500;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .info-sheet {
+      background: linear-gradient(135deg, var(--parchment) 0%, var(--parchment-dark) 100%);
+      width: 100%;
+      max-width: 480px;
+      min-height: 100%;
+      padding: 16px 16px 40px;
+      box-shadow: 0 0 30px rgba(0,0,0,0.4);
+    }
+
+    .info-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      margin: -16px -16px 12px;
+      padding: 12px 16px;
+      background: var(--ink);
+      color: var(--parchment);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .info-header h2 {
+      font-size: 1.15rem;
+      color: var(--gold);
+    }
+
+    #btn-info-close {
+      background: transparent;
+      border: 1px solid var(--gold-dark);
+      color: var(--gold);
+      border-radius: 4px;
+      width: 34px;
+      height: 34px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .info-section {
+      margin-bottom: 20px;
+    }
+
+    .info-section > h3 {
+      font-size: 1rem;
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .info-section p {
+      margin: 6px 0;
+      font-size: 0.95rem;
+    }
+
+    /* Role cards, grouped by side */
+    .info-role {
+      background: rgba(255,255,255,0.72);
+      border: 2px solid var(--accent);
+      border-left-width: 6px;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .info-role.good { border-left-color: var(--good); }
+    .info-role.evil { border-left-color: var(--evil); }
+
+    .info-role-name {
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      font-size: 1.02rem;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .info-side-tag {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 10px;
+      color: #fff;
+    }
+
+    .info-side-tag.good { background: var(--good); }
+    .info-side-tag.evil { background: var(--evil); }
+
+    .info-role-tagline {
+      font-style: italic;
+      color: var(--ink-light);
+      font-size: 0.9rem;
+      margin: 4px 0 8px;
+    }
+
+    .info-fact {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 8px;
+      font-size: 0.88rem;
+      padding: 3px 0;
+    }
+
+    .info-fact-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink-light);
+      padding-top: 2px;
+    }
+
+    /* Who-knows-what matrix. Scrolls inside itself rather than widening
+       the page on a phone. */
+    .info-matrix-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--parchment-dark);
+      border-radius: 6px;
+      background: rgba(255,255,255,0.6);
+    }
+
+    table.info-matrix {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 330px;
+      font-size: 0.82rem;
+    }
+
+    table.info-matrix th,
+    table.info-matrix td {
+      text-align: left;
+      padding: 7px 9px;
+      border-bottom: 1px solid rgba(0,0,0,0.1);
+      vertical-align: top;
+    }
+
+    table.info-matrix th {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: rgba(107, 68, 35, 0.14);
+    }
+
+    table.info-matrix tr.good td:first-child { color: var(--good); font-weight: 700; }
+    table.info-matrix tr.evil td:first-child { color: var(--evil); font-weight: 700; }
+
+    .info-quest-row {
+      display: grid;
+      grid-template-columns: 1.15fr repeat(5, 1fr);
+      gap: 4px;
+      font-size: 0.85rem;
+      padding: 5px 4px;
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      text-align: center;
+    }
+
+    .info-quest-row span:first-child { text-align: left; }
+
+    .info-quest-row.head {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink-light);
+    }
+
+    .info-quest-row.current {
+      background: rgba(201, 162, 39, 0.18);
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .info-note {
+      font-size: 0.85rem;
+      color: var(--ink-light);
+      margin-top: 8px;
+    }
+
   </style>
 </head>
 <body>
@@ -1060,6 +1289,22 @@
     ">Leave</button>
   </div>
   
+  <!-- Character info: "?" button + overlay, available on every screen.
+       The overlay id deliberately does NOT start with "screen-" — showScreen()
+       hides everything matching [id^="screen-"], which would slam it shut on
+       the next state broadcast. -->
+  <button id="info-fab" aria-label="Characters and rules" title="Characters and rules">?</button>
+
+  <div id="info-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Characters and rules">
+    <div class="info-sheet">
+      <div class="info-header">
+        <h2>Characters &amp; Rules</h2>
+        <button id="btn-info-close" aria-label="Close">&times;</button>
+      </div>
+      <div id="info-body"></div>
+    </div>
+  </div>
+
   <div class="container">
     <!-- Reconnection Banner -->
     <div id="reconnect-banner" class="hidden" style="
@@ -2408,6 +2653,251 @@
       }
     }
     
+    // ============================================================
+    // Character info overlay
+    //
+    // "Who is good, who is evil, and what does each one know?" — the
+    // question that actually confuses a live table. Reachable from every
+    // screen via the "?" button.
+    //
+    // STATIC REFERENCE ONLY. Nothing here is derived from playerKnowledge or
+    // from any individual player, so the overlay is byte-identical for
+    // everyone and cannot leak a role to a neighbour reading over a shoulder.
+    // Keep it that way (tests/info-page-test.mjs asserts it).
+    //
+    // Third person on purpose — ROLE_DESCRIPTIONS above is second person
+    // ("You know...") because it belongs to your own hold-to-reveal.
+    // Every fact here traces to src/game-logic.js: `sees` comes from
+    // getPlayerKnowledge(), "in play when" from assignRoles().
+    // ============================================================
+    const ROLE_INFO = [
+      {
+        key: 'samuel', side: 'good',
+        tagline: 'The prophet who sees treachery — but not its king.',
+        knows: 'Every <strong>evil</strong> player <strong>except Saul</strong>. Doeg <em>is</em> visible to Samuel, even though Doeg\'s own team can\'t see him.',
+        seenBy: 'David — but only as one of two people, "Samuel or Phinehas".',
+        inPlay: 'Every game.'
+      },
+      {
+        key: 'david', side: 'good',
+        tagline: 'Sees two candidates for the prophet, and must guess which.',
+        knows: 'Two players, labelled <strong>"Samuel or Phinehas"</strong>. One of them is the real Samuel and the other is evil — David is <strong>not</strong> told which is which.',
+        seenBy: 'Nobody.',
+        inPlay: 'Every game.'
+      },
+      {
+        key: 'mighty_man', side: 'good',
+        tagline: 'A loyal follower, going on nothing but the table talk.',
+        knows: 'Nothing. No special knowledge at all.',
+        seenBy: 'Nobody.',
+        inPlay: 'Fills every remaining good seat.'
+      },
+      {
+        key: 'saul', side: 'evil',
+        tagline: 'The hidden king. Loses the quests and still wins the game.',
+        knows: 'His evil allies — <strong>except Doeg</strong>.',
+        seenBy: 'His evil allies (except Doeg). <strong>Hidden from Samuel</strong> — this is the one evil player Samuel does not see.',
+        inPlay: 'Every game.',
+        extra: 'If good completes 3 quests, Saul gets one guess at who Samuel is. Guess right and <strong>evil wins anyway</strong>.'
+      },
+      {
+        key: 'phinehas', side: 'evil',
+        tagline: 'The false prophet, planted to be mistaken for Samuel.',
+        knows: 'His evil allies — <strong>except Doeg</strong>.',
+        seenBy: 'Samuel (as evil), his evil allies, and <strong>David</strong> — who sees him as "Samuel or Phinehas" and cannot tell him from the real Samuel.',
+        inPlay: 'Every game.'
+      },
+      {
+        key: 'doeg', side: 'evil',
+        tagline: 'Evil, alone. Neither side has him.',
+        knows: '<strong>Nothing.</strong> Doeg does not know who the other evil players are.',
+        seenBy: '<strong>Samuel only.</strong> His own team does not know he is on it — evil players are never shown Doeg.',
+        inPlay: '7+ players (as soon as there are 3 evil seats).'
+      },
+      {
+        key: 'sheep', side: 'evil',
+        tagline: 'A servant of Saul with no trick of his own.',
+        knows: 'His evil allies — <strong>except Doeg</strong>.',
+        seenBy: 'Samuel (as evil) and his evil allies.',
+        inPlay: '10+ players (the 4th evil seat and beyond).'
+      }
+    ];
+
+    // Compact "who sees whom" matrix — the same facts as the cards, in the
+    // shape people actually want to compare across roles.
+    // Three columns, not four: "in play when" lives on the role cards below.
+    // A fourth column doesn't fit a 390px phone without horizontal scrolling,
+    // and a column nobody scrolls to is a column nobody reads.
+    const KNOWLEDGE_MATRIX = [
+      ['samuel',     'good', 'All evil except Saul',       'David (as a maybe)'],
+      ['david',      'good', 'Samuel + Phinehas, mixed up', 'Nobody'],
+      ['mighty_man', 'good', 'Nothing',                    'Nobody'],
+      ['saul',       'evil', 'Evil except Doeg',           'Evil except Doeg'],
+      ['phinehas',   'evil', 'Evil except Doeg',           'Samuel, evil, David'],
+      ['doeg',       'evil', 'Nothing',                    'Samuel only'],
+      ['sheep',      'evil', 'Evil except Doeg',           'Samuel, evil']
+    ];
+
+    function infoRoleCard(r) {
+      return `
+        <div class="info-role ${r.side}">
+          <div class="info-role-name">
+            ${ROLE_NAMES[r.key]}
+            <span class="info-side-tag ${r.side}">${r.side}</span>
+          </div>
+          <div class="info-role-tagline">${r.tagline}</div>
+          <div class="info-fact"><span class="info-fact-label">Knows</span><span>${r.knows}</span></div>
+          <div class="info-fact"><span class="info-fact-label">Seen by</span><span>${r.seenBy}</span></div>
+          <div class="info-fact"><span class="info-fact-label">In play</span><span>${r.inPlay}</span></div>
+          ${r.extra ? `<div class="info-fact"><span class="info-fact-label">At the end</span><span>${r.extra}</span></div>` : ''}
+        </div>
+      `;
+    }
+
+    // Quest ladder for THIS game. Only rendered when a game exists: the
+    // per-player-count table lives on the server (questConfigFor) and only the
+    // current game's row is sent to clients, so there is nothing to show — and
+    // nothing worth duplicating client-side — before a game starts.
+    function infoQuestSection(state) {
+      if (!state || !state.questSizes) {
+        return `<p class="info-note">Team sizes scale with how many are playing. Once
+          you're in a game, this section shows your table's exact ladder.</p>`;
+      }
+      const sizes = state.questSizes;
+      const reqs = state.questFailRequirements || [1, 1, 1, 1, 1];
+      const current = state.phase === 'lobby' ? -1 : state.currentQuest;
+      const cells = (label, vals, cls) =>
+        `<div class="info-quest-row ${cls || ''}"><span>${label}</span>` +
+        vals.map((v, i) => `<span${i === current ? ' style="font-weight:700;color:var(--gold-dark)"' : ''}>${v}</span>`).join('') +
+        `</div>`;
+      const twoFail = reqs.some(r => r > 1);
+      return `
+        ${cells('', ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'], 'head')}
+        ${cells('On the team', sizes)}
+        ${cells('Fails to sink it', reqs)}
+        <p class="info-note">
+          ${twoFail
+            ? 'One Fail vote sinks a quest — <strong>except quest 4</strong>, which takes two in games of 7 or more.'
+            : 'A single Fail vote sinks any quest in a game this size.'}
+        </p>
+      `;
+    }
+
+    // Good/evil split by party size. Server-provided (state.teamComposition) —
+    // the same single source of truth the lobby table uses; never hard-code a
+    // second copy here.
+    function infoCompositionSection(state) {
+      if (!state || !state.teamComposition) {
+        return `<p class="info-note">The good/evil split depends on how many are playing.
+          Create or join a game and this section — and the lobby's own table — will
+          show the split for every party size.</p>`;
+      }
+      const rows = Object.keys(state.teamComposition).map(Number).sort((a, b) => a - b)
+        .map(count => {
+          const { good, evil } = state.teamComposition[count];
+          const isCurrent = count === state.playerCount;
+          const doegNote = evil >= 3 ? ' <span class="team-comp-doeg">(incl. Doeg)</span>' : '';
+          return `
+            <div class="team-comp-row${isCurrent ? ' current' : ''}">
+              <span class="team-comp-count">${count} players</span>
+              <span class="team-comp-good">${good} Good</span>
+              <span class="team-comp-evil">${evil} Evil${doegNote}</span>
+            </div>`;
+        }).join('');
+      return rows;
+    }
+
+    // Rebuilt on every open, so the live sections track the current game.
+    function renderInfoPage() {
+      const state = gameState;
+      const body = document.getElementById('info-body');
+      if (!body) return;
+
+      const side = s => ROLE_INFO.filter(r => r.side === s).map(infoRoleCard).join('');
+
+      body.innerHTML = `
+        <div class="info-section">
+          <h3>How to win</h3>
+          <p><strong style="color:var(--good)">Good</strong> wins by completing <strong>3 quests</strong> —
+             and then surviving Saul's guess at who Samuel is.</p>
+          <p><strong style="color:var(--evil)">Evil</strong> wins by failing <strong>3 quests</strong>,
+             by having <strong>5 proposed teams rejected in a row</strong>, or by having
+             Saul correctly name Samuel at the very end.</p>
+        </div>
+
+        <div class="info-section">
+          <h3>Who knows what</h3>
+          <div class="info-matrix-scroll">
+            <table class="info-matrix">
+              <thead>
+                <tr><th>Role</th><th>Knows</th><th>Is seen by</th></tr>
+              </thead>
+              <tbody>
+                ${KNOWLEDGE_MATRIX.map(([key, s, knows, seen]) => `
+                  <tr class="${s}">
+                    <td>${ROLE_NAMES[key]}</td><td>${knows}</td><td>${seen}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <p class="info-note">Nobody is ever told a role for certain except their own.
+             Samuel sees <em>that</em> a player is evil, not <em>which</em> evil role.</p>
+        </div>
+
+        <div class="info-section">
+          <h3>Good — loyal to David</h3>
+          ${side('good')}
+        </div>
+
+        <div class="info-section">
+          <h3>Evil — servants of Saul</h3>
+          ${side('evil')}
+        </div>
+
+        <div class="info-section">
+          <h3>How a quest works</h3>
+          <p><strong>1.</strong> The leader proposes a team of the required size.</p>
+          <p><strong>2.</strong> <em>Everyone</em> votes to approve or reject that team.
+             If 5 teams in a row are rejected, <strong>evil wins the whole game</strong>
+             on the spot — so rejecting is never free.</p>
+          <p><strong>3.</strong> If approved, only the players <em>on</em> the team secretly play
+             Pass or Fail. Good players must always play Pass; evil players may play either.</p>
+          <p><strong>4.</strong> The votes are counted face up — you learn how many Fails
+             were played, never who played them.</p>
+        </div>
+
+        <div class="info-section">
+          <h3>Quest sizes &amp; the fail rule</h3>
+          ${infoQuestSection(state)}
+        </div>
+
+        <div class="info-section">
+          <h3>How many are evil?</h3>
+          ${infoCompositionSection(state)}
+        </div>
+      `;
+    }
+
+    function openInfo() {
+      renderInfoPage();
+      const overlay = document.getElementById('info-overlay');
+      overlay.classList.remove('hidden');
+      // Always open at the top: the overlay keeps its scroll offset otherwise,
+      // so a second visit lands wherever you last stopped reading.
+      overlay.scrollTop = 0;
+      // Don't let the screen behind scroll under the sheet on a phone.
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeInfo() {
+      document.getElementById('info-overlay').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function infoIsOpen() {
+      return !document.getElementById('info-overlay').classList.contains('hidden');
+    }
+
     // Utility
     function escapeHtml(text) {
       const div = document.createElement('div');
@@ -2437,6 +2927,17 @@
         location.reload();
       });
       document.getElementById('btn-leave').addEventListener('click', leaveGame);
+
+      // Character info overlay — available on every screen, every phase.
+      document.getElementById('info-fab').addEventListener('click', openInfo);
+      document.getElementById('btn-info-close').addEventListener('click', closeInfo);
+      // Tapping the dimmed backdrop (but not the sheet itself) closes it.
+      document.getElementById('info-overlay').addEventListener('click', (e) => {
+        if (e.target.id === 'info-overlay') closeInfo();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && infoIsOpen()) closeInfo();
+      });
       
       // Enter key handlers
       document.getElementById('host-name').addEventListener('keypress', (e) => {

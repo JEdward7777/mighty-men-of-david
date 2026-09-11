@@ -153,3 +153,25 @@ learns nothing. This is the one hard constraint.
   important; the overlay sits *below* it so a disconnect is never hidden.
 - **Scroll lock** — opening the overlay on a phone must not let the page behind
   scroll; set `body { overflow: hidden }` while open and restore on close.
+
+---
+
+## As built (2026-09-11)
+
+Implemented as planned, with three deviations worth recording:
+
+1. **No static fallback for the two data tables.** The plan floated hard-coding a
+   fallback for the home screen, where no `gameState` exists. Didn't: the
+   composition table is server-owned (`state.teamComposition`) and the quest
+   ladder is per-game, and duplicating either client-side is exactly what
+   `renderTeamComposition()`'s comment warns against. Before a game, those two
+   sections say where the numbers will appear instead of inventing them.
+2. **The knowledge matrix has three columns, not four.** "In play when" didn't
+   fit a 390px phone without horizontal scrolling, and Chrome confirmed the 4th
+   column sat off-screen with no scroll affordance — a column nobody scrolls to
+   is a column nobody reads. It lives on the role cards, which have room.
+3. **The overlay resets to the top on open.** Caught in Chrome: it otherwise kept
+   its scroll offset, so the second visit opened mid-page.
+
+Verified: `npm test` 18/18 suites green (`info-page-test`, 49 assertions), and
+photographed in real Chrome at 390×844 across home, lobby, and a live quest.
