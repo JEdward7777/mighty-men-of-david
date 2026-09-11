@@ -31,6 +31,7 @@ leaves it running afterwards).
 | `quest-winnability-test` | Every quest at every party size (5-12) can be crewed entirely by Good — the size table must scale with the good/evil split, or small games are lost to arithmetic before they're played |
 | `team-composition-test` | Lobby's "how many bad guys?" role-breakdown table lists every supported player count with the correct good/evil split and Doeg note, and highlights the row matching the current lobby size as players join |
 | `info-page-test` | The always-available "?" character info overlay: reachable from every screen including home, opens/closes (✕, Escape, backdrop), answers the who-knows-what questions (Samuel↛Saul, Doeg alone and invisible to his own team, David's ambiguous pair), reflects live game state, and is byte-identical for two different players so it can't leak a role |
+| `endgame-reveal-test` | The final screen reports the assassination: who Saul named, whether he found Samuel, and the same dagger mark on that player's row in the roles list — so nobody has to ask Saul afterward. Also that a game evil wins on quests shows no strike at all |
 | `selection-test` | Team selection can't leak across games/quests; survives re-renders (replays games until the host draws leader, so it's the slowest) |
 
 Conventions: each suite prints `✓`/`✗` per assertion and a final

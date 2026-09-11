@@ -62,7 +62,7 @@ npx wrangler dev
 
 ### Testing
 ```bash
-npm test                # all 18 end-to-end suites (boots wrangler dev itself)
+npm test                # all 19 end-to-end suites (boots wrangler dev itself)
 npm test -- heartbeat   # filter by suite name
 ```
 The suites in `tests/` use raw WebSockets and jsdom tabs against the real

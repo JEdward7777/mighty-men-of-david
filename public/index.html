@@ -572,6 +572,13 @@
       opacity: 0.9;
     }
     
+    .result-strike {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: 0.95rem;
+    }
+    
     .roles-reveal {
       margin-top: 20px;
     }
@@ -583,8 +590,19 @@
       border-bottom: 1px solid var(--parchment-dark);
     }
     
-    .role-reveal-item .player-name {
+    /* Name (and, for Saul's target, the dagger mark beneath it) in one column,
+       so the mark never competes with a long name for the same line. */
+    .role-reveal-item .reveal-who {
       flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+    
+    .role-reveal-item .player-name {
+      overflow-wrap: anywhere;
     }
     
     .role-reveal-item .role-name {
@@ -602,6 +620,19 @@
     .role-reveal-item .role-name.evil {
       background: var(--evil);
       color: white;
+    }
+    
+    /* The player Saul's dagger found, marked in the roster so the strike is
+       visible at a glance next to the role it hit (or missed). */
+    .role-reveal-item.struck {
+      background: rgba(139, 26, 26, 0.08);
+    }
+    
+    .role-reveal-item .strike-mark {
+      font-size: 0.8rem;
+      font-family: 'Cinzel', serif;
+      color: var(--evil);
+      white-space: nowrap;
     }
     
     .hidden {
@@ -1349,6 +1380,7 @@
       <div class="result-banner" id="result-banner">
         <div class="result-title" id="result-title"></div>
         <div class="result-reason" id="result-reason"></div>
+        <div class="result-strike hidden" id="result-strike"></div>
       </div>
       
       <div class="card">
@@ -1384,6 +1416,12 @@
       doeg: 'Doeg',
       sheep: 'Sheep of Saul'
     };
+    
+    // "Samuel" / "a Mighty Man" — the unnamed roles read wrong without an article.
+    function roleWithArticle(role) {
+      const name = ROLE_NAMES[role];
+      return (role === 'mighty_man' || role === 'sheep') ? `a ${name}` : name;
+    }
     
     const ROLE_DESCRIPTIONS = {
       samuel: 'You know the servants of evil (except Saul)',
@@ -2538,12 +2576,35 @@
         : 'Evil Triumphs!';
       reason.textContent = state.winReason;
       
+      // Who Saul struck. Shown to everyone so nobody has to ask him afterward;
+      // absent when the game ended before the assassination (evil won 3 quests).
+      const strike = document.getElementById('result-strike');
+      const target = state.assassinationTarget
+        ? state.players.find(p => p.id === state.assassinationTarget)
+        : null;
+      if (target) {
+        const saul = state.players.find(p => p.role === 'saul');
+        const saulName = saul ? saul.name : 'Saul';
+        strike.textContent = target.role === 'samuel'
+          ? `🗡️ ${saulName} struck ${target.name} — and found Samuel.`
+          : `🗡️ ${saulName} struck ${target.name}, who was `
+            + `${roleWithArticle(target.role)}, not Samuel.`;
+        strike.classList.remove('hidden');
+      } else {
+        strike.textContent = '';
+        strike.classList.add('hidden');
+      }
+      
       const rolesReveal = document.getElementById('roles-reveal');
       rolesReveal.innerHTML = state.players.map(p => {
         const isEvil = ['saul', 'phinehas', 'doeg', 'sheep'].includes(p.role);
+        const struck = target && p.id === target.id;
         return `
-          <div class="role-reveal-item">
-            <span class="player-name">${escapeHtml(p.name)}</span>
+          <div class="role-reveal-item ${struck ? 'struck' : ''}">
+            <div class="reveal-who">
+              <span class="player-name">${escapeHtml(p.name)}</span>
+              ${struck ? '<span class="strike-mark">🗡️ Saul\'s target</span>' : ''}
+            </div>
             <span class="role-name ${isEvil ? 'evil' : 'good'}">
               ${ROLE_NAMES[p.role]}
             </span>

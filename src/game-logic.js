@@ -306,6 +306,13 @@ function getPublicGameState(game, playerId) {
     winner: game.winner,
     winReason: game.winReason
   };
+
+  // Game over: reveal who Saul struck, so the table can see it on the final
+  // screen instead of having to ask him. Null unless the game actually reached
+  // the assassination (evil winning three quests ends it before then).
+  if (game.phase === GAME_PHASES.GAME_OVER && game.assassinationTarget) {
+    publicState.assassinationTarget = game.assassinationTarget;
+  }
   
   // Add player-specific info
   if (isInGame) {

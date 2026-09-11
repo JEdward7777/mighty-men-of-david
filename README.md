@@ -103,6 +103,8 @@ remember it.
    - If approved, team members secretly choose success/fail
    - If 5 teams are rejected in a row, Evil wins immediately
 4. **Assassination**: If Good wins 3 quests, Saul gets one chance to identify Samuel
+5. **The Reveal**: Everyone's role is listed, along with who Saul named and
+   whether he found Samuel — so nobody has to take his word for it afterward
 
 ## 🛠️ Technical Setup
 
