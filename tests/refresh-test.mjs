@@ -11,7 +11,7 @@ const ROOT = decodeURIComponent(new URL('..', import.meta.url).pathname).replace
 let html = fs.readFileSync(`${ROOT}/public/index.html`, 'utf8');
 const wsTransport = fs.readFileSync(`${ROOT}/public/ws-transport.js`, 'utf8');
 html = html.replace('<script src="/ws-transport.js"></script>', `<script>${wsTransport}</script>`);
-html = html.replace(/<script src="https:\/\/cdn[^"]*"><\/script>/, '');
+html = html.replace(/<script src="\/vendor\/[^"]*"><\/script>/, '');
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;

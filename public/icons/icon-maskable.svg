@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-label="Mighty Men of David">
+  <defs>
+    <linearGradient id="parchment" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4e4bc"/>
+      <stop offset="100%" stop-color="#d4c4a0"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e3c14e"/>
+      <stop offset="55%" stop-color="#c9a227"/>
+      <stop offset="100%" stop-color="#a1811d"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="100" height="100" fill="url(#parchment)"/>
+  <g transform="translate(50 50) scale(0.72) translate(-50 -50)">
+
+  <g stroke="#2c1810" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Crown body: three spires over a band. -->
+    <path d="M21 62 L21 31 L35.5 47 L50 22 L64.5 47 L79 31 L79 62 Z" fill="url(#gold)"/>
+    <rect x="19" y="62" width="62" height="16" rx="3.5" fill="url(#gold)"/>
+  </g>
+
+  <!-- Jewels on the spire tips and the band. -->
+  <g fill="#8b1a1a" stroke="#2c1810" stroke-width="1.6">
+    <circle cx="50" cy="21" r="5.4"/>
+    <circle cx="21" cy="30" r="4.2"/>
+    <circle cx="79" cy="30" r="4.2"/>
+  </g>
+  <g fill="#1a5c3a" stroke="#2c1810" stroke-width="1.4">
+    <circle cx="34" cy="70" r="3.4"/>
+    <circle cx="50" cy="70" r="3.4"/>
+    <circle cx="66" cy="70" r="3.4"/>
+  </g>
+  </g>
+</svg>

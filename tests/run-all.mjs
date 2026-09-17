@@ -33,6 +33,7 @@ const SUITES = [
   'quest-rules-test',
   'quest-winnability-test',
   'team-composition-test',
+  'pwa-test',
   'info-page-test',
   'endgame-reveal-test',
   'selection-test',   // slowest: replays games until the host draws leader

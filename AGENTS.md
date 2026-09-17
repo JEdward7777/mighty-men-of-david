@@ -30,6 +30,9 @@ src/
 public/
   index.html         # Frontend (single-page app)
   ws-transport.js    # WebSocket transport (talks to the DO)
+  manifest.webmanifest  # PWA manifest (name, icons, standalone display)
+  service-worker.js     # App-shell cache; what makes the browser offer install
+  icons/ fonts/ vendor/ screenshots/   # PWA assets, vendored (see "Installable")
 wrangler.toml        # Cloudflare config (DO binding + migration)
 harness/             # Issue tracking + migration notes
 ```
@@ -62,7 +65,7 @@ npx wrangler dev
 
 ### Testing
 ```bash
-npm test                # all 19 end-to-end suites (boots wrangler dev itself)
+npm test                # all 20 end-to-end suites (boots wrangler dev itself)
 npm test -- heartbeat   # filter by suite name
 ```
 The suites in `tests/` use raw WebSockets and jsdom tabs against the real
@@ -109,6 +112,38 @@ them. Two rules if you touch it: the overlay id must **not** start with `screen-
 **nothing player-specific** — it is a static reference, identical for every
 player, which is what makes it safe to read at a table.
 `tests/info-page-test.mjs` asserts both.
+
+### Installable (PWA)
+`manifest.webmanifest` + `service-worker.js` + `public/icons/` make the browser
+offer to install the game; the home screen's `#install-card` is where that offer
+is shown (`setupInstallPrompt()` in `index.html`), with iOS getting
+Add-to-Home-Screen instructions because Safari never fires
+`beforeinstallprompt`. Three things to know before touching it:
+
+- **The shell is network-first on purpose.** The client speaks a message
+  protocol to the DO, so a cached `index.html` / `ws-transport.js` could end up
+  talking to a newer server. The service worker only falls back to cache when
+  the network is down or slow. Cache-first is reserved for content that never
+  changes under its URL: `/fonts/`, `/icons/`, `/vendor/`. Don't "optimize" the
+  shell into cache-first.
+- **`/api/` is never intercepted.** Game traffic must fail loudly rather than be
+  served something stale.
+- **`PRECACHE_URLS` lists font files by their hashed names.** Re-vendoring the
+  fonts changes those names; update the list (and bump `CACHE_VERSION`) or the
+  precache silently degrades. `tests/pwa-test.mjs` fetches every entry against
+  the real server, so this fails loudly rather than rotting.
+
+`public/screenshots/` holds copies of the README's screenshots — the manifest
+shows them in the browser's install dialog, and it can only name files served
+from `public/`. `tests/pwa-test.mjs` asserts the two copies are byte-identical,
+so updating `docs/screenshots/` alone fails the suite instead of leaving the
+install dialog advertising an old version of the game.
+
+Fonts (Cinzel, Crimson Text) and the qrcodejs library are **vendored** into
+`public/` rather than loaded from CDNs — same-origin means one connection on a
+cold launch, no fallback-font flash, and a lobby QR code that still renders on
+networks that filter CDNs. The jsdom suites strip the `/vendor/` script tag the
+way they used to strip the CDN one.
 
 ### Per-player views
 Clients never receive raw game state. The DO computes `getPublicGameState` and

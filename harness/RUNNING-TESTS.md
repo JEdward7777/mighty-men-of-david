@@ -68,6 +68,32 @@ failures were waved off twice as "known flaky timing," and they were a real
 reconnect-loop bug that would have hit players whose phones woke from sleep. See
 **D13** in `ISSUES.md`. The flake *was* the bug.
 
+## `wrangler dev` serves fresh bytes with a stale ETag
+
+Only bites when you test in a **real browser** (the suites fetch fresh every
+time and never see it). Symptom: you edit `public/index.html`, reload, and the
+page does not change — for a while, then maybe it does.
+
+`wrangler dev` hashes the assets once at startup and reuses those ETags for the
+life of the process, even as it serves the updated file. The browser sends
+`If-None-Match`, gets `304 Not Modified`, and keeps its stale copy. The service
+worker then caches that stale copy and hands it back on the next load, which
+makes it look sticky and much more confusing than a plain cache issue.
+
+Confirm it in one command — if the ETag is unchanged after you edited a file,
+this is what you're looking at:
+
+```bash
+curl -sI http://127.0.0.1:8799/ | grep -i etag
+```
+
+**Fix: restart `wrangler dev`.** Hard-reloading the browser is not enough; the
+304 comes from the server. This is dev-only — `wrangler deploy` hashes assets
+per deployment, so production ETags change whenever content does.
+
+While debugging a service worker in the browser, DevTools > Application >
+Service Workers > "Update on reload" saves a lot of confusion.
+
 ## Writing tests
 
 Conventions and the `waitFor()` rules live in [`../tests/README.md`](../tests/README.md).

@@ -8,6 +8,11 @@ A biblical-themed social deduction game inspired by Avalon. Players take on the 
 
 Create a game, share the code with friends, and play together!
 
+**It installs.** Open the link on a phone and the home screen offers to add the
+game to your home screen — it then opens full screen, with no browser chrome,
+and starts instantly. On iPhone use Share → Add to Home Screen; the game shows
+you where. (It's still an online game — everyone needs a connection to play.)
+
 <table>
   <tr>
     <td align="center" width="33%"><img src="docs/screenshots/home.png" alt="Home screen: create or join a game" width="100%"></td>
@@ -142,8 +147,14 @@ npm run deploy
 ```
 mighty-men-game/
 ├── public/
-│   ├── index.html      # Frontend (single-page app)
-│   └── ws-transport.js # WebSocket transport (talks to the Durable Object)
+│   ├── index.html           # Frontend (single-page app)
+│   ├── ws-transport.js      # WebSocket transport (talks to the Durable Object)
+│   ├── manifest.webmanifest # Web app manifest (name, icons, standalone display)
+│   ├── service-worker.js    # Caches the app shell; what makes it installable
+│   ├── icons/               # App icons (crown), incl. maskable + apple-touch
+│   ├── fonts/               # Cinzel + Crimson Text, vendored from Google Fonts
+│   ├── vendor/              # qrcodejs, vendored off the CDN
+│   └── screenshots/         # Shown in the browser's install dialog
 ├── src/
 │   ├── worker.js       # Worker entry + GameRoom Durable Object
 │   └── game-logic.js   # Shared game rules
@@ -164,6 +175,8 @@ mighty-men-game/
 - **Session persistence** - rejoin if you close your browser
 - **Mobile-optimized** touch-friendly interface
 - **Always-available character reference** — the "?" button on every screen
+- **Installable (PWA)** — add to your home screen; opens full screen and launches
+  from cache, so there's no white page while the phone's radio wakes up
 
 ## 🔧 Configuration
 

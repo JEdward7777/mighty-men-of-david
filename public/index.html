@@ -4,9 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Mighty Men of David</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <meta name="description" content="A biblical-themed social deduction game for 5-12 players, inspired by Avalon. Everyone joins from their own phone.">
+
+  <!-- Installable web app. The service worker is what makes browsers offer to
+       install; see public/service-worker.js for the caching strategy. -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#2c1810">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <!-- iOS has no install prompt of its own; these control how it looks once a
+       player uses Share > Add to Home Screen. -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mighty Men">
+
+  <!-- Fonts are served from this origin (see public/fonts/) rather than Google's
+       CDN, so an installed launch paints in the right face with no second
+       connection and no fallback-font flash. -->
+  <link href="/fonts/fonts.css" rel="stylesheet">
   <style>
     :root {
       --parchment: #f4e4bc;
@@ -637,6 +654,82 @@
     
     .hidden {
       display: none !important;
+    }
+
+    /* Install card — shown on the home screen only while the app is
+       installable and the player hasn't dismissed it. Icon and pitch on one
+       row, buttons on their own row beneath, so nothing has to wrap. */
+    #install-card {
+      background: rgba(201, 162, 39, 0.16);
+      border-color: var(--gold-dark);
+      padding: 16px;
+    }
+
+    #install-card .install-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #install-card .install-icon {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      border: 1px solid var(--gold-dark);
+    }
+
+    #install-card .install-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    #install-card .install-title {
+      font-family: 'Cinzel', serif;
+      font-weight: 600;
+      font-size: 1.05rem;
+      margin-bottom: 2px;
+    }
+
+    #install-card .install-blurb {
+      font-size: 0.85rem;
+      color: var(--ink-light);
+      line-height: 1.35;
+    }
+
+    #install-card .install-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    #install-card .btn {
+      margin: 0;
+      width: auto;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+    }
+
+    #install-card #btn-install {
+      flex: 1;
+    }
+
+    /* On iOS the Install button is hidden, leaving "Not now" alone — let it
+       fill the row rather than sit in the corner. */
+    #install-card #btn-install.hidden ~ #btn-install-dismiss {
+      flex: 1;
+    }
+
+    /* iOS gets instructions instead of a button — Safari has no install prompt. */
+    #install-ios-hint {
+      font-size: 0.85rem;
+      color: var(--ink-light);
+      line-height: 1.4;
+    }
+
+    #install-ios-hint .ios-share {
+      font-weight: 600;
+      color: var(--accent);
     }
     
     .loading {
@@ -1291,7 +1384,28 @@
     <div id="screen-home">
       <h1>Mighty Men of David</h1>
       <p class="subtitle">A game of loyalty and deception</p>
-      
+
+      <!-- Offer to install. Populated by setupInstallPrompt(); stays hidden
+           unless the browser reports the app is installable (or we're on iOS,
+           which never does and gets instructions instead). -->
+      <div id="install-card" class="card hidden">
+        <div class="install-top">
+          <img class="install-icon" src="/icons/icon-192.png" alt="" width="48" height="48">
+          <div class="install-text">
+            <div class="install-title">Install the game</div>
+            <div class="install-blurb" id="install-blurb">Add it to your home screen — it opens full screen and starts faster.</div>
+            <div id="install-ios-hint" class="hidden">
+              Tap <span class="ios-share">Share</span>, then
+              <span class="ios-share">Add to Home Screen</span>.
+            </div>
+          </div>
+        </div>
+        <div class="install-actions" id="install-actions">
+          <button class="btn btn-primary" id="btn-install">Install</button>
+          <button class="btn btn-secondary" id="btn-install-dismiss">Not now</button>
+        </div>
+      </div>
+
       <div class="card">
         <h2>Create New Game</h2>
         <input type="text" id="host-name" placeholder="Enter your name" maxlength="20">
@@ -1392,8 +1506,9 @@
     </div>
   </div>
   
-  <!-- QR Code Library - using qrcodejs which works better in browsers -->
-  <script src="https://cdn.jsdelivr.net/npm/davidshimjs-qrcodejs@0.0.2/qrcode.min.js"></script>
+  <!-- QR Code Library - qrcodejs, vendored into public/vendor so the lobby's QR
+       code still renders on networks that filter CDNs. -->
+  <script src="/vendor/qrcode.min.js"></script>
   
   <!-- WebSocket transport layer (Durable Object backend) -->
   <script src="/ws-transport.js"></script>
@@ -2891,6 +3006,91 @@
       return !document.getElementById('info-overlay').classList.contains('hidden');
     }
 
+    // ---- Install as an app (PWA) -----------------------------------------
+    // The service worker is what makes a browser consider the app installable;
+    // it also caches the shell so an installed launch paints from disk.
+    // Registration is deliberately non-blocking: if it fails, the game is
+    // entirely unaffected, it just won't offer to install.
+    function registerServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.register('/service-worker.js').catch((err) => {
+        console.warn('Service worker registration failed:', err);
+      });
+    }
+
+    const INSTALL_DISMISSED_KEY = 'mightymen_install_dismissed';
+
+    function isInstalled() {
+      // matchMedia is missing in some embedded webviews, so don't assume it.
+      const standalone = typeof window.matchMedia === 'function' &&
+                         window.matchMedia('(display-mode: standalone)').matches;
+      return standalone || window.navigator.standalone === true;
+    }
+
+    function isIOS() {
+      // iPadOS 13+ reports itself as a Mac, so check for touch as well.
+      return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+             (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    }
+
+    function installWasDismissed() {
+      try {
+        return localStorage.getItem(INSTALL_DISMISSED_KEY) === '1';
+      } catch (e) {
+        return false;  // private mode: just offer it again
+      }
+    }
+
+    function dismissInstall() {
+      try {
+        localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+      } catch (e) { /* private mode: dismissal is this session only */ }
+      document.getElementById('install-card').classList.add('hidden');
+    }
+
+    function setupInstallPrompt() {
+      const card = document.getElementById('install-card');
+      if (isInstalled() || installWasDismissed()) return;
+
+      document.getElementById('btn-install-dismiss').addEventListener('click', dismissInstall);
+
+      // Chrome/Edge/Samsung: the browser tells us it's installable and hands us
+      // a prompt to fire from a user gesture. Suppress the browser's own banner
+      // so the offer appears in one place, on our card.
+      let deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        card.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-install').addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        const prompt = deferredPrompt;
+        deferredPrompt = null;          // each prompt can only be used once
+        card.classList.add('hidden');
+        try {
+          await prompt.prompt();
+        } catch (err) {
+          console.warn('Install prompt failed:', err);
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        card.classList.add('hidden');
+      });
+
+      // Safari never fires beforeinstallprompt, so on iOS we show the card up
+      // front with Add-to-Home-Screen instructions in place of the button.
+      if (isIOS()) {
+        document.getElementById('install-blurb').classList.add('hidden');
+        document.getElementById('install-ios-hint').classList.remove('hidden');
+        document.getElementById('btn-install').classList.add('hidden');
+        card.classList.remove('hidden');
+      }
+    }
+
     // Utility
     function escapeHtml(text) {
       const div = document.createElement('div');
@@ -2909,6 +3109,16 @@
       
       // Setup role reveal
       setupRoleReveal();
+
+      // Installable-app plumbing (service worker + the home screen's offer).
+      // Wrapped: this runs before the rest of the wiring below, and nothing
+      // about *installing* the game may ever stop you from *playing* it.
+      try {
+        registerServiceWorker();
+        setupInstallPrompt();
+      } catch (err) {
+        console.warn('Install setup skipped:', err);
+      }
 
       // Event listeners
       document.getElementById('btn-create').addEventListener('click', createGame);
