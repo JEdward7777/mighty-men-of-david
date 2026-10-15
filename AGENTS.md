@@ -65,7 +65,7 @@ npx wrangler dev
 
 ### Testing
 ```bash
-npm test                # all 20 end-to-end suites (boots wrangler dev itself)
+npm test                # all 21 end-to-end suites (boots wrangler dev itself)
 npm test -- heartbeat   # filter by suite name
 ```
 The suites in `tests/` use raw WebSockets and jsdom tabs against the real
@@ -112,6 +112,16 @@ them. Two rules if you touch it: the overlay id must **not** start with `screen-
 **nothing player-specific** — it is a static reference, identical for every
 player, which is what makes it safe to read at a table.
 `tests/info-page-test.mjs` asserts both.
+
+### Quest history popup
+Tapping a quest marker in `#quest-track` opens `#quest-overlay` (again, id must
+not start with `screen-`). It's built from `proposalHistory` in the public
+state: every team vote is appended in `GameActions.vote()` **once all ballots
+are in** — the same approve/reject ballots everyone already saw on the
+vote-result screen, so it reveals nothing new. Pass/Fail cards stay anonymous
+(only the tally from `questResults`). Finished quests are always tappable; the
+current one only after a team has been voted on. The popup re-renders on each
+broadcast while open. `tests/quest-history-test.mjs` covers it.
 
 ### Installable (PWA)
 `manifest.webmanifest` + `service-worker.js` + `public/icons/` make the browser

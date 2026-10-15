@@ -353,6 +353,37 @@
       color: white;
     }
     
+    /* Markers with a history to show (finished quests, and the current one
+       once a team has been voted on) open the quest-detail popup. */
+    .quest-marker.has-history {
+      cursor: pointer;
+      position: relative;
+    }
+
+    /* Drawn rather than a ⓘ glyph: the vendored fonts don't have one, so it
+       rendered as an empty box wherever no system font filled in. */
+    .quest-marker.has-history::after {
+      content: 'i';
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 13px;
+      height: 13px;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      font-family: 'Crimson Text', serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 10px;
+      line-height: 12px;
+      text-align: center;
+      opacity: 0.7;
+    }
+
+    .quest-marker.has-history:active {
+      transform: scale(0.95);
+    }
+
     .quest-number {
       font-family: 'Cinzel', serif;
       font-weight: 700;
@@ -1170,6 +1201,124 @@
       margin-bottom: 20px;
     }
 
+    /* Quest-detail popup: a smaller card than the info sheet, centred over a
+       dimmed backdrop. Same rule as #info-overlay: its id must not start with
+       "screen-". */
+    #quest-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 12, 8, 0.55);
+      z-index: 500;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .quest-sheet {
+      background: linear-gradient(135deg, var(--parchment) 0%, var(--parchment-dark) 100%);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 0 30px rgba(0,0,0,0.4);
+    }
+
+    .quest-sheet .info-header {
+      position: static;
+      margin: 0;
+    }
+
+    .quest-sheet-sub {
+      font-size: 0.9rem;
+      opacity: 0.85;
+      color: var(--parchment);
+    }
+
+    #btn-quest-close {
+      background: transparent;
+      border: 1px solid var(--gold-dark);
+      color: var(--gold);
+      border-radius: 4px;
+      width: 34px;
+      height: 34px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    #quest-body {
+      padding: 12px 16px 16px;
+    }
+
+    .proposal {
+      margin-bottom: 12px;
+    }
+
+    .proposal-line {
+      margin: 3px 0;
+      font-size: 0.95rem;
+    }
+
+    .proposal-tally {
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      margin: 8px 0 4px;
+    }
+
+    .proposal-tally.approved { color: var(--good); }
+    .proposal-tally.rejected { color: var(--evil); }
+
+    .ballots {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 2px 10px;
+      font-size: 0.95rem;
+    }
+
+    .ballot.approve .ballot-mark { color: var(--good); }
+    .ballot.reject .ballot-mark { color: var(--evil); }
+
+    .rejected-proposals {
+      border-top: 1px solid var(--parchment-dark);
+      padding-top: 8px;
+    }
+
+    .rejected-proposals > summary {
+      cursor: pointer;
+      font-weight: 600;
+      padding: 4px 0;
+    }
+
+    /* Current quest with no approved team: nothing above to separate from. */
+    #quest-body > .rejected-proposals:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .rejected-heading {
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .rejected-proposals .proposal {
+      margin: 8px 0 0 8px;
+      padding-left: 10px;
+      border-left: 3px solid var(--evil);
+    }
+
+    .proposal-num {
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+
     .info-section > h3 {
       font-size: 1rem;
       border-bottom: 2px solid var(--accent);
@@ -1358,6 +1507,22 @@
         <button id="btn-info-close" aria-label="Close">&times;</button>
       </div>
       <div id="info-body"></div>
+    </div>
+  </div>
+
+  <!-- Quest detail popup, opened by tapping a quest marker in #quest-track.
+       Shows only what was public at the table: leader, team, everyone's
+       approve/reject ballot, and the anonymous pass/fail tally. -->
+  <div id="quest-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="quest-sheet-title">
+    <div class="quest-sheet">
+      <div class="info-header">
+        <div>
+          <h2 id="quest-sheet-title"></h2>
+          <div class="quest-sheet-sub" id="quest-sheet-sub"></div>
+        </div>
+        <button id="btn-quest-close" aria-label="Close">&times;</button>
+      </div>
+      <div id="quest-body"></div>
     </div>
   </div>
 
@@ -1686,6 +1851,7 @@
     // to join a different game.
     function exitToHome() {
       clearSession();
+      closeQuestDetail();
       if (transport) {
         // Detach callbacks first so a late message from the game we're leaving
         // can't drive the UI (or touch the now-null transport) after we're out.
@@ -2159,12 +2325,16 @@
         } else if (i === state.currentQuest) {
           className += ' current';
         }
+
+        const tappable = questHasHistory(state, i);
+        if (tappable) className += ' has-history';
         
         const failReq = state.questFailRequirements[i];
         const failNote = failReq > 1 ? ` (${failReq}✗)` : '';
         
         return `
-          <div class="${className}">
+          <div class="${className}" data-quest="${i}"${tappable
+            ? ` role="button" tabindex="0" aria-label="Quest ${i + 1} details"` : ''}>
             <div class="quest-number">${icon || (i + 1)}</div>
             <div class="quest-size">${size}${failNote}</div>
           </div>
@@ -2172,6 +2342,119 @@
       }).join('');
     }
     
+    // ---- Quest detail popup ----------------------------------------------
+    // A finished quest can always be opened; the current one only once at
+    // least one team has been voted on for it (otherwise there's nothing to
+    // show yet).
+    function questHasHistory(state, i) {
+      if (state.questResults[i]) return true;
+      return i === state.currentQuest &&
+        (state.proposalHistory || []).some(p => p.quest === i);
+    }
+
+    let openQuestIndex = null;
+
+    function renderProposal(state, proposal, label) {
+      const nameOf = (id) => state.players.find(p => p.id === id)?.name ?? '?';
+      const team = proposal.team.map(id => escapeHtml(nameOf(id))).join(', ');
+      // Seat order, so each popup lists people the same way.
+      const ballots = state.players
+        .filter(p => proposal.votes[p.id] !== undefined)
+        .map(p => {
+          const yes = proposal.votes[p.id];
+          return `<div class="ballot ${yes ? 'approve' : 'reject'}">` +
+            `<span class="ballot-mark">${yes ? '✓' : '✗'}</span> ${escapeHtml(p.name)}</div>`;
+        }).join('');
+      return `
+        <div class="proposal">
+          ${label ? `<div class="proposal-num">${label}</div>` : ''}
+          <div class="proposal-line"><strong>Leader:</strong> ${escapeHtml(nameOf(proposal.leaderId))}</div>
+          <div class="proposal-line"><strong>Team:</strong> ${team}</div>
+          <div class="proposal-tally ${proposal.approved ? 'approved' : 'rejected'}">
+            ${proposal.approved ? 'Approved' : 'Rejected'} ${proposal.approveCount}–${proposal.rejectCount}
+          </div>
+          <div class="ballots">${ballots}</div>
+        </div>
+      `;
+    }
+
+    function renderQuestDetail(state, i) {
+      const result = state.questResults[i];
+      const proposals = (state.proposalHistory || []).filter(p => p.quest === i);
+      // At most one team per quest is approved; it's the one that went.
+      const approved = proposals.find(p => p.approved);
+      const rejected = proposals.filter(p => !p.approved);
+
+      document.getElementById('quest-sheet-title').textContent = `Quest ${i + 1} — ` +
+        (result ? (result.success ? '✓ Succeeded' : '✗ Failed') : 'In progress');
+      document.getElementById('quest-sheet-sub').textContent = result
+        ? `${result.successCount ?? (result.team ? result.team.length - result.failCount : '?')} Pass · ${result.failCount} Fail`
+        : '';
+
+      let html = '';
+      if (approved) {
+        html += renderProposal(state, approved, '');
+      } else if (result && result.team) {
+        // A game saved before proposals were recorded: the team is all we have.
+        const team = result.team
+          .map(id => escapeHtml(state.players.find(p => p.id === id)?.name ?? '?')).join(', ');
+        html += `<div class="proposal"><div class="proposal-line"><strong>Team:</strong> ${team}</div>
+          <div class="proposal-line"><em>Votes weren't recorded for this quest.</em></div></div>`;
+      }
+
+      if (rejected.length) {
+        const list = rejected
+          .map((p, n) => renderProposal(state, p, `Proposal #${n + 1}`)).join('');
+        if (approved || result) {
+          // Keep whatever the player had expanded across live re-renders.
+          const wasOpen = document.querySelector('#quest-body .rejected-proposals')?.open;
+          html += `
+            <details class="rejected-proposals"${wasOpen ? ' open' : ''}>
+              <summary>${rejected.length} rejected before this</summary>
+              ${list}
+            </details>`;
+        } else {
+          // Current quest, no team approved yet: the rejections are the story.
+          html += `<div class="rejected-proposals">
+            <div class="rejected-heading">Rejected so far</div>${list}</div>`;
+        }
+      }
+
+      document.getElementById('quest-body').innerHTML = html;
+    }
+
+    function openQuestDetail(i) {
+      if (!gameState || !questHasHistory(gameState, i)) return;
+      openQuestIndex = i;
+      document.getElementById('quest-body').innerHTML = '';
+      renderQuestDetail(gameState, i);
+      const overlay = document.getElementById('quest-overlay');
+      overlay.classList.remove('hidden');
+      overlay.scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeQuestDetail() {
+      // Runs on every lobby/game-over broadcast: if the popup isn't open,
+      // don't touch the body scroll lock the "?" overlay may be holding.
+      if (openQuestIndex === null) return;
+      openQuestIndex = null;
+      document.getElementById('quest-overlay').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    // Called on every state broadcast: keeps an open popup live (e.g. another
+    // rejection lands on the current quest) and closes it if we've left the
+    // game screen.
+    function refreshQuestDetail(state) {
+      if (openQuestIndex === null) return;
+      if (!state.questSizes || !questHasHistory(state, openQuestIndex)) {
+        closeQuestDetail();
+        return;
+      }
+      renderQuestDetail(state, openQuestIndex);
+    }
+
     // Update reject track
     function updateRejectTrack(rejectCount) {
       const markers = document.querySelectorAll('#reject-track .reject-marker');
@@ -2734,6 +3017,7 @@
       
       switch (gameState.phase) {
         case 'lobby':
+          closeQuestDetail();
           showScreen('screen-lobby');
           updateLobby(gameState);
           break;
@@ -2750,12 +3034,14 @@
             fetchKnowledge();
           }
           updateQuestTrack(gameState);
+          refreshQuestDetail(gameState);
           updateRejectTrack(gameState.rejectCount);
           renderPhaseContent(gameState);
           maybePlayAttentionSound(gameState);
           break;
 
         case 'game_over':
+          closeQuestDetail();
           showGameOver(gameState);
           break;
       }
@@ -3140,6 +3426,27 @@
       });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && infoIsOpen()) closeInfo();
+        else if (e.key === 'Escape' && openQuestIndex !== null) closeQuestDetail();
+      });
+
+      // Quest detail popup. The track is re-rendered on every broadcast, so
+      // listen on the container rather than on each marker.
+      const questTrack = document.getElementById('quest-track');
+      const markerFrom = (e) => e.target.closest('.quest-marker.has-history');
+      questTrack.addEventListener('click', (e) => {
+        const m = markerFrom(e);
+        if (m) openQuestDetail(Number(m.dataset.quest));
+      });
+      questTrack.addEventListener('keydown', (e) => {
+        const m = markerFrom(e);
+        if (m && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          openQuestDetail(Number(m.dataset.quest));
+        }
+      });
+      document.getElementById('btn-quest-close').addEventListener('click', closeQuestDetail);
+      document.getElementById('quest-overlay').addEventListener('click', (e) => {
+        if (e.target.id === 'quest-overlay') closeQuestDetail();
       });
       
       // Enter key handlers

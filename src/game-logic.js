@@ -256,6 +256,9 @@ function createGame(hostName) {
     votes: {},  // playerId -> boolean (true = approve)
     questVotes: {},  // playerId -> boolean (true = success)
     rejectCount: 0,  // Consecutive rejected teams
+    // Every team vote once all ballots are in, in order:
+    // { quest, leaderId, team, votes, approved, approveCount, rejectCount }
+    proposalHistory: [],
     assassinationTarget: null,
     winner: null,  // 'good' or 'evil'
     winReason: null,
@@ -303,6 +306,11 @@ function getPublicGameState(game, playerId) {
     leaderName: game.players[game.leaderIndex]?.name,
     proposedTeam: game.proposedTeam,
     rejectCount: game.rejectCount,
+    // Completed team votes only — the same approve/reject ballots everyone sees
+    // on the vote-result screen, kept so a quest can be looked back on. A vote
+    // still in progress never appears here. Games persisted before this field
+    // existed simply have no history.
+    proposalHistory: game.proposalHistory || [],
     winner: game.winner,
     winReason: game.winReason
   };
@@ -553,6 +561,17 @@ const GameActions = {
         votes: { ...game.votes },
         team: [...game.proposedTeam]
       };
+
+      if (!game.proposalHistory) game.proposalHistory = [];
+      game.proposalHistory.push({
+        quest: game.currentQuest,
+        leaderId: game.players[game.leaderIndex]?.id,
+        team: [...game.proposedTeam],
+        votes: { ...game.votes },
+        approved,
+        approveCount,
+        rejectCount
+      });
       
       game.phase = GAME_PHASES.VOTE_RESULT;
     }
