@@ -34,6 +34,7 @@ leaves it running afterwards).
 | `info-page-test` | The always-available "?" character info overlay: reachable from every screen including home, opens/closes (✕, Escape, backdrop), answers the who-knows-what questions (Samuel↛Saul, Doeg alone and invisible to his own team, David's ambiguous pair), reflects live game state, and is byte-identical for two different players so it can't leak a role |
 | `endgame-reveal-test` | The final screen reports the assassination: who Saul named, whether he found Samuel, and the same dagger mark on that player's row in the roles list — so nobody has to ask Saul afterward. Also that a game evil wins on quests shows no strike at all |
 | `quest-history-test` | Tapping a quest marker opens its history: leader, team, every approve/reject ballot by name, the anonymous pass/fail tally, and earlier rejected proposals folded underneath. The current quest opens once a team has been voted down and updates live; a vote in progress never appears; every player gets the identical history |
+| `fail-button-test` | Every quest member sees both Success and Fail, and the buttons are byte-identical for good and evil, so a glance at a phone can't reveal a role. Evil's Fail submits with no extra tap; a good player's Fail opens a private popup (closes via Back / Escape, or plays Success from it) and submits nothing |
 | `selection-test` | Team selection can't leak across games/quests; survives re-renders (replays games until the host draws leader, so it's the slowest) |
 
 Conventions: each suite prints `✓`/`✗` per assertion and a final

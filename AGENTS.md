@@ -65,7 +65,7 @@ npx wrangler dev
 
 ### Testing
 ```bash
-npm test                # all 21 end-to-end suites (boots wrangler dev itself)
+npm test                # all 22 end-to-end suites (boots wrangler dev itself)
 npm test -- heartbeat   # filter by suite name
 ```
 The suites in `tests/` use raw WebSockets and jsdom tabs against the real
@@ -122,6 +122,15 @@ vote-result screen, so it reveals nothing new. Pass/Fail cards stay anonymous
 (only the tally from `questResults`). Finished quests are always tappable; the
 current one only after a team has been voted on. The popup re-renders on each
 broadcast while open. `tests/quest-history-test.mjs` covers it.
+
+### Fail button for everyone
+Every quest member sees **both** Success and Fail, good or evil — a phone showing
+a lone Success button used to give its owner away. Success and an evil player's
+Fail submit immediately (deliberately no confirm step: the host already herds
+people through enough taps). A good player's Fail opens `#fail-notice-overlay`,
+which explains the button exists so every screen looks the same, and submits
+nothing; the server still rejects a good Fail as a backstop. Keep the quest
+buttons' markup identical for every role — `tests/fail-button-test.mjs` asserts it.
 
 ### Installable (PWA)
 `manifest.webmanifest` + `service-worker.js` + `public/icons/` make the browser

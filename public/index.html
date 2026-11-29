@@ -1288,6 +1288,27 @@
       padding-top: 8px;
     }
 
+    /* "Good players can't fail" popup. Same rule as the other overlays: its id
+       must not start with "screen-". Centred, so it reads as a small notice. */
+    #fail-notice-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 12, 8, 0.55);
+      z-index: 500;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .fail-notice-body {
+      padding: 14px 16px 16px;
+    }
+
+    .fail-notice-body p {
+      margin: 0 0 10px;
+    }
+
     .rejected-proposals > summary {
       cursor: pointer;
       font-weight: 600;
@@ -1523,6 +1544,27 @@
         <button id="btn-quest-close" aria-label="Close">&times;</button>
       </div>
       <div id="quest-body"></div>
+    </div>
+  </div>
+
+  <!-- Shown when a GOOD player taps Fail. Everyone on a quest sees the Fail
+       button so a glance at someone's phone can't tell good from evil; this
+       explains that privately instead of a confused "wait, I can't fail?" out
+       loud. Evil players' Fail (and everyone's Success) submits with no popup —
+       no extra taps for anyone. -->
+  <div id="fail-notice-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="fail-notice-title">
+    <div class="quest-sheet">
+      <div class="info-header">
+        <h2 id="fail-notice-title">Good players can't fail a quest</h2>
+      </div>
+      <div class="fail-notice-body">
+        <p>You serve David, so your card is always <strong>Success</strong>.</p>
+        <p>The Fail button is on <em>every</em> player's screen so nobody can tell
+           who is good or evil by glancing at a phone. Keep this to yourself —
+           don't let the table know you tried it.</p>
+        <button class="btn btn-good" id="btn-fail-notice-success">Play Success</button>
+        <button class="btn btn-secondary" id="btn-fail-notice-back">Back</button>
+      </div>
     </div>
   </div>
 
@@ -1800,7 +1842,13 @@
       transport = new GameTransport();
       transport.onStateUpdate = handleStateUpdate;
       transport.onConnectionChange = handleConnectionChange;
-      transport.onError = (msg) => alert('Error: ' + msg);
+      transport.onError = (msg) => {
+        // A good player's Fail only reaches the server if our knowledge hadn't
+        // arrived yet; explain it with the same private popup, never a loud
+        // alert that announces "I'm good" to anyone looking.
+        if (/Good players must/.test(msg)) openFailNotice();
+        else alert('Error: ' + msg);
+      };
       return true;
     }
 
@@ -1852,6 +1900,7 @@
     function exitToHome() {
       clearSession();
       closeQuestDetail();
+      closeFailNotice();
       if (transport) {
         // Detach callbacks first so a late message from the game we're leaving
         // can't drive the UI (or touch the now-null transport) after we're out.
@@ -2747,14 +2796,15 @@
             </div>
           `;
         } else {
-          const canFail = playerKnowledge && playerKnowledge.isEvil;
+          // Fail is shown to EVERYONE, good or evil, so the screen alone can't
+          // give a player away. A good player's tap opens #fail-notice-overlay.
           html += `
             <div class="message info">
               You are on this quest. Choose your action.
             </div>
             <div class="vote-buttons">
               <button class="btn btn-good" id="btn-success">Success</button>
-              ${canFail ? '<button class="btn btn-evil" id="btn-fail">Fail</button>' : ''}
+              <button class="btn btn-evil" id="btn-fail">Fail</button>
             </div>
           `;
         }
@@ -2793,20 +2843,37 @@
       
       if (onTeam && !state.hasQuestVoted) {
         document.getElementById('btn-success').addEventListener('click', () => submitQuestVote(true));
-        const failBtn = document.getElementById('btn-fail');
-        if (failBtn) {
-          failBtn.addEventListener('click', () => submitQuestVote(false));
-        }
+        document.getElementById('btn-fail').addEventListener('click', onFailTapped);
       }
     }
     
     // Submit quest vote
     async function submitQuestVote(success) {
+      closeFailNotice();
       try {
         await doAction('questVote', { success });
       } catch (error) {
         alert(error.message);
       }
+    }
+
+    // Evil: Fail submits straight away, same as Success. Good: explain why it
+    // can't be played. (The server rejects a good Fail regardless.)
+    function onFailTapped() {
+      if (playerKnowledge && !playerKnowledge.isEvil) openFailNotice();
+      else submitQuestVote(false);
+    }
+
+    function openFailNotice() {
+      document.getElementById('fail-notice-overlay').classList.remove('hidden');
+    }
+
+    function closeFailNotice() {
+      document.getElementById('fail-notice-overlay').classList.add('hidden');
+    }
+
+    function failNoticeIsOpen() {
+      return !document.getElementById('fail-notice-overlay').classList.contains('hidden');
     }
     
     // Quest result phase - celebration or mourning!
@@ -3014,6 +3081,9 @@
     // Update UI based on state
     async function updateUI() {
       if (!gameState) return;
+
+      // The fail notice only makes sense while this player still owes a card.
+      if (gameState.phase !== 'quest' || gameState.hasQuestVoted) closeFailNotice();
       
       switch (gameState.phase) {
         case 'lobby':
@@ -3425,7 +3495,8 @@
         if (e.target.id === 'info-overlay') closeInfo();
       });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && infoIsOpen()) closeInfo();
+        if (e.key === 'Escape' && failNoticeIsOpen()) closeFailNotice();
+        else if (e.key === 'Escape' && infoIsOpen()) closeInfo();
         else if (e.key === 'Escape' && openQuestIndex !== null) closeQuestDetail();
       });
 
@@ -3445,6 +3516,13 @@
         }
       });
       document.getElementById('btn-quest-close').addEventListener('click', closeQuestDetail);
+
+      // "Good players can't fail" popup.
+      document.getElementById('btn-fail-notice-success').addEventListener('click', () => submitQuestVote(true));
+      document.getElementById('btn-fail-notice-back').addEventListener('click', closeFailNotice);
+      document.getElementById('fail-notice-overlay').addEventListener('click', (e) => {
+        if (e.target.id === 'fail-notice-overlay') closeFailNotice();
+      });
       document.getElementById('quest-overlay').addEventListener('click', (e) => {
         if (e.target.id === 'quest-overlay') closeQuestDetail();
       });

@@ -37,6 +37,7 @@ const SUITES = [
   'info-page-test',
   'endgame-reveal-test',
   'quest-history-test',
+  'fail-button-test',
   'selection-test',   // slowest: replays games until the host draws leader
 ];
 
